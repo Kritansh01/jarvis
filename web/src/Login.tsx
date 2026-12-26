@@ -41,7 +41,8 @@ export function Login() {
       ? await supabase.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: location.origin + location.pathname },
+        // The iPhone app has no web address that an email could link back to.
+        options: location.protocol.startsWith("http") ? { emailRedirectTo: location.origin + location.pathname } : {},
       })
       : await supabase.auth.signInWithPassword({ email, password });
     setBusy(false);

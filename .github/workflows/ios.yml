@@ -1,0 +1,64 @@
+# Builds Jarvis.ipa, the web app wrapped as an iPhone app. Nothing is published or hosted:
+# the file is an artifact of the run. It is not signed; the tool that installs it signs it
+# with the user's own Apple ID.
+name: Build iPhone app
+on:
+  push:
+    branches: [main]
+    paths: ["web/**", "ios-app/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build the web app
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+      - name: Create the iPhone project
+        working-directory: ios-app
+        run: |
+          npm ci
+          npx cap add ios
+          cd ios/App/App
+          plist() { /usr/libexec/PlistBuddy -c "Add :$1 string $2" Info.plist; }
+          plist NSMicrophoneUsageDescription "Jarvis listens only when you tap the microphone."
+          plist NSSpeechRecognitionUsageDescription "Jarvis turns your spoken question into text."
+          icon=$(ls Assets.xcassets/AppIcon.appiconset/*.png)
+          sips -z 1024 1024 "$GITHUB_WORKSPACE/web/public/icon-512.png" --out "$icon"
+      - name: Build the app
+        working-directory: ios-app/ios/App
+        run: |
+          xcodebuild -version
+          if [ -d App.xcworkspace ]; then target="-workspace App.xcworkspace"; else target="-project App.xcodeproj"; fi
+          xcodebuild $target -scheme App -configuration Release -destination "generic/platform=iOS" \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=0.1.0 \
+            CURRENT_PROJECT_VERSION=$GITHUB_RUN_NUMBER -quiet
+      - name: Pack and check the .ipa
+        working-directory: ios-app/ios/App
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          test -f Payload/App.app/public/index.html
+          lipo -archs Payload/App.app/App | grep -q arm64
+          for key in CFBundleIdentifier CFBundleDisplayName MinimumOSVersion CFBundleVersion NSMicrophoneUsageDescription; do
+            echo "::notice title=$key::$(/usr/libexec/PlistBuddy -c "Print :$key" Payload/App.app/Info.plist)"
+          done
+          zip -qry "$GITHUB_WORKSPACE/Jarvis.ipa" Payload
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Jarvis-iPhone
+          path: Jarvis.ipa
+          if-no-files-found: error
+          retention-days: 30
