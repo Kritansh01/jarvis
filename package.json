@@ -1,0 +1,18 @@
+{
+  "name": "jarvis",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "check": "deno check supabase/functions/speak/index.ts supabase/functions/speak/handler_test.ts",
+    "lint": "deno lint supabase/functions",
+    "fmt": "deno fmt supabase/functions",
+    "test:db": "node --test tests/migration.test.mjs",
+    "test:speak": "deno test supabase/functions/speak",
+    "test": "npm run check && npm run lint && npm run test:db && npm run test:speak"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "deno": "^2.9.10",
+    "supabase": "^3.8.0"
+  }
+}

@@ -1,0 +1,67 @@
+# Jarvis: project handoff (read this first)
+
+State as of 2026-12-27, for a new Claude session that continues this project.
+Talk to the user in simple Hinglish (Roman script), step by step. `CLAUDE.md` has the full requirements.
+Update this file whenever the state changes.
+
+## 1. Where things stand
+
+| Item | State |
+|---|---|
+| Local repo with schema, `speak` function and tests | Done, `npm.cmd test` passes |
+| GitHub repo (must be **private**) | Not created yet |
+| Supabase project | Not linked; whether the user has an account is unknown |
+| Migration on Supabase | Not applied |
+| Secrets | Not set |
+| `speak` deployed, tested with real ElevenLabs audio | Not done |
+| iPhone Shortcut | Not done |
+
+The starter files that `CLAUDE.md` section 3 expects were not on the user's machine,
+so this starter was written from scratch on 2026-12-27.
+
+## 2. Rules
+
+1. Never ask for API keys, passwords or tokens in chat. The user sets them.
+2. Ask before sending email, deleting data or changing calendar events.
+3. Never invent events, emails or progress. Label sample data as sample.
+4. Do not say something is deployed or tested unless it was run and seen to work.
+
+## 3. What follows the Katha Sanskar repo, and what differs
+
+The user asked for the same kind of setup as `Kritansh01/katha-reels`.
+
+- Same: one GitHub repo, `HANDOFF.md` as the memory between sessions, small commits on `main`,
+  ElevenLabs voice, secrets kept outside the repo.
+- Different: this repo is private because it concerns personal data. Jarvis runs on Supabase
+  so that the iPhone can call it at 7:00 AM; Katha runs inside scheduled Claude sessions.
+
+## 4. Voice function
+
+- `POST /functions/v1/speak` with `{ "text": "..." }` and `Authorization: Bearer <JARVIS_SPEAK_TOKEN>`.
+- Secrets: `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL_ID`, `JARVIS_SPEAK_TOKEN` (32+ characters).
+- `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are expected from Supabase itself. Confirm at first deploy.
+- Limits, in characters: 1000 per request, 1500 per day, 15000 per month (`SPEAK_*` variables).
+  Reservations are not refunded if ElevenLabs fails.
+- If the ElevenLabs account is shared with Katha Sanskar, both use the same monthly credits.
+  Check the remaining credits before raising a limit.
+- The static token is temporary. Milestone 1 replaces it with Supabase Auth.
+
+## 5. Next steps
+
+1. User creates the private GitHub repo; push `main`.
+2. User creates a Supabase project; log in and link the CLI.
+3. Apply the migration, set the secrets, deploy `speak`, test one short phrase.
+4. Milestone 1: Supabase Auth, `profiles` table, per-user limits.
+
+## 6. References
+
+- `ahmadjaved18/jarvis` (MIT): React UI ideas. Its assistant logic is an n8n workflow that is not in the repo.
+  Keep the MIT notice if any code is copied.
+- `judejulius/jarvis` (GPL-3.0, Android/Kotlin): feature ideas only. Do not copy code.
+
+No code from either has been used.
+
+## 7. Git
+
+- Commit as `-c user.name="Claude" -c user.email="noreply@anthropic.com"`.
+- Never commit `.env` files or audio.

@@ -1,0 +1,10 @@
+project_id = "jarvis"
+
+[auth]
+# Personal app: create your own user from the Supabase dashboard, nobody else can sign up.
+enable_signup = false
+
+[functions.speak]
+# The function checks its own temporary token (JARVIS_SPEAK_TOKEN).
+# Milestone 1 replaces that token with Supabase Auth.
+verify_jwt = false

@@ -1,0 +1,23 @@
+# Jarvis
+
+Personal AI assistant: a spoken 7:00 AM briefing, goals, routines and reminders.
+Supabase (PostgreSQL + Edge Functions) and ElevenLabs, called from an iPhone Shortcut.
+
+**New session? Read [HANDOFF.md](HANDOFF.md) first**, then [CLAUDE.md](CLAUDE.md) for the full requirements.
+
+## Check everything locally (PowerShell, no Docker needed)
+
+```powershell
+npm.cmd install
+npm.cmd test
+```
+
+This type-checks and lints the voice function, runs the real migration in an in-process
+PostgreSQL, and tests the function with fake services. It uses no ElevenLabs credits.
+
+## Layout
+
+- `supabase/migrations/`: database schema. Change it only by adding a migration.
+- `supabase/functions/speak/`: text in, MP3 out. `handler.ts` holds the logic.
+- `supabase/functions/.env.example`: names of the secrets and limits.
+- `tests/`: migration and Row Level Security tests.
