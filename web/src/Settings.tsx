@@ -1,10 +1,17 @@
 import { type FormEvent, useState } from "react";
-import { saveProfile, supabase } from "./api.ts";
+import { saveProfile, setVoiceAccess, supabase } from "./api.ts";
 import type { PageProps } from "./App.tsx";
 import type { Language } from "./day.ts";
 
-export function Settings({ profile, run }: PageProps) {
+export function Settings({ profile, voiceRequests, run }: PageProps) {
   const [state, setState] = useState<"" | "busy" | "saved">("");
+  const [deciding, setDeciding] = useState(false);
+
+  async function decide(userId: string, approved: boolean) {
+    setDeciding(true);
+    await run(() => setVoiceAccess(userId, approved));
+    setDeciding(false);
+  }
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -55,6 +62,34 @@ export function Settings({ profile, run }: PageProps) {
           {state === "busy" ? "Saving..." : state === "saved" ? "Saved" : "Save"}
         </button>
       </form>
+      {profile.is_owner && (
+        <>
+          <h2>Premium voice requests</h2>
+          {!voiceRequests.length && <div className="empty"><p>No requests. Premium voice uses your ElevenLabs credits.</p></div>}
+          {voiceRequests.length > 0 && (
+            <ul className="card">
+              {voiceRequests.map((v) => (
+                <li key={v.user_id} className="request">
+                  <span>
+                    <span className="title">{v.email}</span>
+                    <span className="detail">
+                      {[v.display_name, v.approved ? "Approved" : "Waiting for you"].filter(Boolean).join(" · ")}
+                    </span>
+                  </span>
+                  <span className="choices">
+                    {!v.approved && (
+                      <button className="primary" disabled={deciding} onClick={() => decide(v.user_id, true)}>Approve</button>
+                    )}
+                    <button disabled={deciding} onClick={() => decide(v.user_id, false)}>
+                      {v.approved ? "Remove" : "Decline"}
+                    </button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
       <button className="logout" onClick={() => supabase.auth.signOut({ scope: "local" })}>
         Log out on this device
       </button>

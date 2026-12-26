@@ -13,7 +13,7 @@ const db = new PGlite();
 await db.exec(`
   create role anon; create role authenticated; create role service_role bypassrls;
   create schema auth;
-  create table auth.users (id uuid primary key);
+  create table auth.users (id uuid primary key, email text);
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth, public to anon, authenticated, service_role;
@@ -112,4 +112,34 @@ test("one user cannot fill the database", async () => {
   await add(200);
   await assert.rejects(add(1), /limit of 200/);
   await as("authenticated", A, "insert into goals (title) values ('Sample')"); // others are not affected
+});
+
+test("premium voice: users ask, only the owner sees requests and approves", async () => {
+  const C = "00000000-0000-0000-0000-00000000000c";
+  // Both early users became owners in the migration; the live project had only one. Keep A.
+  await db.exec(`update profiles set is_owner = false, voice_approved = false, premium_voice = false where user_id = '${B}';
+    update auth.users set email = 'sample@example.com' where id = '${C}'`);
+  const profile = async (user) => (await as("authenticated", user, "select premium_voice, voice_approved, is_owner from profiles"))[0];
+  const requests = (user) => as("authenticated", user, "select * from voice_requests()");
+  const decide = (user, target, yes) => as("authenticated", user, `select set_voice_access('${target}', ${yes})`);
+
+  assert.deepEqual(await profile(C), { premium_voice: false, voice_approved: false, is_owner: false });
+  assert.deepEqual(await requests(A), []);
+  await as("authenticated", C, "update profiles set premium_voice = true");
+  assert.deepEqual(await requests(A), [{ user_id: C, email: "sample@example.com", display_name: null, approved: false }]);
+
+  assert.deepEqual(await requests(B), []);
+  assert.deepEqual(await requests(C), []);
+  await assert.rejects(decide(C, C, true), /Only the owner/);
+  await assert.rejects(as("authenticated", C, "update profiles set is_owner = true"), /permission denied/);
+  await assert.rejects(as("anon", null, "select * from voice_requests()"), /permission denied/);
+  await assert.rejects(as("anon", null, `select set_voice_access('${C}', true)`), /permission denied/);
+  assert.equal((await profile(C)).voice_approved, false);
+
+  await decide(A, C, true);
+  assert.deepEqual(await profile(C), { premium_voice: true, voice_approved: true, is_owner: false });
+  await decide(A, C, false);
+  assert.deepEqual(await profile(C), { premium_voice: false, voice_approved: false, is_owner: false });
+  await decide(A, A, false); // the owner cannot lose access by accident
+  assert.equal((await profile(A)).voice_approved, true);
 });

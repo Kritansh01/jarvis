@@ -6,6 +6,7 @@ import {
   dueLabel,
   type Goal,
   type Language,
+  pickVoice,
   type Routine,
   routinesFor,
   summary,
@@ -87,6 +88,15 @@ Deno.test("the summary never invents anything, in every language", () => {
   equal(say("english"), "Good evening Sample! You have 1 routine left today: Gym at 7:00 PM. Today's focus: Java.");
   equal(say("hinglish"), "Good evening Sample! Aaj 1 routine baaki hain: 7:00 PM par Gym. Aaj ka focus: Java.");
   equal(say("hindi"), "Good evening Sample! आज 1 रूटीन बाकी हैं: 7:00 PM पर Gym। आज का फोकस: Java।");
+});
+
+Deno.test("free voice: Indian voice first, never a wrong language", () => {
+  const voices = ["fr-FR", "en-US", "en_IN", "hi-IN"].map((lang) => ({ lang }));
+  equal(pickVoice(voices, "english")?.lang, "en_IN");
+  equal(pickVoice(voices, "hinglish")?.lang, "en_IN");
+  equal(pickVoice(voices, "hindi")?.lang, "hi-IN");
+  equal(pickVoice(voices.slice(0, 2), "english")?.lang, "en-US");
+  equal(pickVoice(voices.slice(0, 2), "hindi"), undefined);
 });
 
 Deno.test("the summary fits the voice limit", () => {

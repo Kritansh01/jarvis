@@ -28,7 +28,9 @@ export type Profile = {
   briefing_enabled: boolean;
   briefing_time: string;
   briefing_language: Language;
-  voice_approved: boolean; // set by the owner, because voice uses paid credits
+  premium_voice: boolean; // the user's switch for the ElevenLabs voice; without approval it is a request
+  voice_approved: boolean; // set by the owner, because ElevenLabs uses paid credits
+  is_owner: boolean;
 };
 
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -155,6 +157,16 @@ const PHRASES: Record<Language, Phrases> = {
     focus: (goals) => `आज का फोकस: ${goals}।`,
   },
 };
+
+// Hinglish is written in Roman letters, which only an English voice can read.
+export const SPEECH_LANG: Record<Language, string> = { english: "en-IN", hinglish: "en-IN", hindi: "hi-IN" };
+
+// The best installed voice: the exact language first, then the same language from another country.
+export function pickVoice<V extends { lang: string }>(voices: V[], language: Language): V | undefined {
+  const want = SPEECH_LANG[language].toLowerCase();
+  const lang = (v: V) => v.lang.toLowerCase().replace("_", "-"); // Android writes en_IN
+  return voices.find((v) => lang(v) === want) ?? voices.find((v) => lang(v).split("-")[0] === want.split("-")[0]);
+}
 
 // What Jarvis says. Only what is really saved, and short: every character costs voice credits.
 export function summary(

@@ -13,15 +13,27 @@ function unwrap<T>({ data, error }: { data: T | null; error: { message: string }
   return data as T;
 }
 
-export type Everything = { profile: Profile; goals: Goal[]; routines: Routine[] };
+export type VoiceRequest = { user_id: string; email: string; display_name: string | null; approved: boolean };
+export type Everything = {
+  profile: Profile;
+  goals: Goal[];
+  routines: Routine[];
+  voiceRequests: VoiceRequest[]; // always empty, except for the owner
+};
 
 export async function loadEverything(): Promise<Everything> {
-  const [profile, goals, routines] = await Promise.all([
+  const [profile, goals, routines, voiceRequests] = await Promise.all([
     supabase.from("profiles").select("*").single(),
     supabase.from("goals").select("*").order("created_at"),
     supabase.from("routines").select("*").order("local_time"),
+    supabase.rpc("voice_requests"),
   ]);
-  return { profile: unwrap(profile), goals: unwrap(goals), routines: unwrap(routines) };
+  return {
+    profile: unwrap(profile),
+    goals: unwrap(goals),
+    routines: unwrap(routines),
+    voiceRequests: unwrap(voiceRequests),
+  };
 }
 
 export async function loadProgress(date: string): Promise<Progress[]> {
@@ -59,6 +71,11 @@ export async function saveProfile(userId: string, values: Partial<Profile>) {
   unwrap(await supabase.from("profiles").update(values).eq("user_id", userId));
 }
 
+// Owner only; the database checks it.
+export async function setVoiceAccess(userId: string, approved: boolean) {
+  unwrap(await supabase.rpc("set_voice_access", { p_user_id: userId, p_approved: approved }));
+}
+
 const SPEAK_ERRORS: Record<number, string> = {
   401: "Your login has expired. Log out and log in again.",
   403: "Your voice access is waiting for approval.",
@@ -89,7 +106,7 @@ function silence(): string {
 
 const player = new Audio();
 
-// Resolves when Jarvis has finished speaking.
+// The ElevenLabs voice. Resolves when Jarvis has finished speaking.
 export async function speak(text: string): Promise<void> {
   // iOS plays sound only when it starts inside a tap. Playing silence right away lets the
   // same player play the real audio after it has been downloaded.

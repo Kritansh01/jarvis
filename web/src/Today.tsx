@@ -1,13 +1,14 @@
 import { useState } from "react";
-import { setDone, speak } from "./api.ts";
+import { saveProfile, setDone, speak } from "./api.ts";
 import type { PageProps } from "./App.tsx";
 import { activeGoals, clock, dueLabel, greeting, longDate, routinesFor, summary, timeIn } from "./day.ts";
+import { speakFree } from "./freeVoice.ts";
 import { Icon } from "./Icon.tsx";
 
 type Kind = "goal_id" | "routine_id";
 
-export function Today({ profile, goals, routines, progress, date, run, openTab }: PageProps & {
-  openTab: (tab: "goals" | "routines") => void;
+export function Today({ profile, goals, routines, progress, voiceRequests, date, run, openTab }: PageProps & {
+  openTab: (tab: "goals" | "routines" | "settings") => void;
 }) {
   const [speaking, setSpeaking] = useState(false);
   const [voiceError, setVoiceError] = useState("");
@@ -19,6 +20,8 @@ export function Today({ profile, goals, routines, progress, date, run, openTab }
   const doneCount = today.filter((r) => done.has(r.id)).length;
   const time = timeIn(profile.timezone);
   const left = today.filter((r) => !done.has(r.id));
+  const premium = profile.premium_voice && profile.voice_approved;
+  const waiting = voiceRequests.filter((v) => !v.approved).length;
   const next = left.find((r) => r.local_time.slice(0, 5) >= time);
 
   async function toggle(kind: Kind, id: string) {
@@ -31,11 +34,19 @@ export function Today({ profile, goals, routines, progress, date, run, openTab }
     setSpeaking(true);
     setVoiceError("");
     try {
-      await speak(summary(profile.briefing_language, profile.display_name, time, today, active, done));
+      const text = summary(profile.briefing_language, profile.display_name, time, today, active, done);
+      await (premium ? speak(text) : speakFree(text, profile.briefing_language));
     } catch (e) {
       setVoiceError((e as Error).message);
     }
     setSpeaking(false);
+  }
+
+  async function switchVoice(on: boolean) {
+    setPending("voice");
+    setVoiceError("");
+    await run(() => saveProfile(profile.user_id, { premium_voice: on }));
+    setPending("");
   }
 
   const tick = (kind: Kind, id: string, title: string, detail: string) => (
@@ -57,6 +68,13 @@ export function Today({ profile, goals, routines, progress, date, run, openTab }
         <h1>{greeting(time)}{profile.display_name && `, ${profile.display_name}`}</h1>
       </header>
 
+      {waiting > 0 && (
+        <button className="requests" onClick={() => openTab("settings")}>
+          {waiting === 1 ? "1 person wants" : `${waiting} people want`} the premium voice
+          <Icon name="next" />
+        </button>
+      )}
+
       <section className="hero" aria-label="Progress today">
         <Ring done={doneCount} total={today.length} />
         <div>
@@ -67,14 +85,26 @@ export function Today({ profile, goals, routines, progress, date, run, openTab }
             {next ? `Next: ${next.title}, ${clock(next.local_time)}` : left.length ? "Some routines are past their time" : ""}
           </p>
         </div>
-        {profile.voice_approved
-          ? (
-            <button className="primary" onClick={listen} disabled={speaking}>
-              <Icon name="voice" />
-              {speaking ? "Jarvis is speaking..." : "Hear today's plan"}
-            </button>
-          )
-          : <p className="wide muted">Jarvis can read this aloud once the owner approves voice for you.</p>}
+        <button className="primary" onClick={listen} disabled={speaking}>
+          <Icon name="voice" />
+          {speaking ? "Jarvis is speaking..." : "Hear today's plan"}
+        </button>
+        <label className="toggle">
+          <span>Premium voice</span>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={profile.premium_voice}
+            disabled={pending === "voice" || speaking}
+            onChange={(e) => switchVoice(e.target.checked)}
+          />
+        </label>
+        {profile.premium_voice && !premium && (
+          <p className="note" role="status">
+            Premium voice needs approval from Kritansh. Your request has been sent to Kritansh. Until then,
+            you will hear the free voice.
+          </p>
+        )}
       </section>
       {voiceError && <p className="error" role="alert">{voiceError}</p>}
 

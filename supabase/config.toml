@@ -1,7 +1,7 @@
 project_id = "jarvis"
 
 [auth]
-# Anyone may register, but voice stays off until the owner approves it (approve-voice.ps1).
+# Anyone may register, but voice stays off until the owner approves it in the app.
 enable_signup = true
 minimum_password_length = 8
 site_url = "https://kritansh01.github.io/jarvis/"

@@ -85,8 +85,34 @@ button:disabled { opacity: 0.6; cursor: default; }
 }
 .hero-title { font-size: 1.3rem; font-weight: 700; line-height: 1.25; }
 .hero .muted { color: inherit; opacity: 0.8; overflow-wrap: anywhere; }
-.hero .primary, .hero .wide { grid-column: 1 / -1; }
-.hero .primary { min-height: 52px; }
+.hero .primary { grid-column: 1 / -1; min-height: 52px; }
+.toggle, .note { grid-column: 1 / -1; }
+.toggle { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-weight: 600; cursor: pointer; }
+.toggle input[type="checkbox"] {
+  place-items: center start;
+  width: 52px;
+  height: 32px;
+  border-radius: 16px;
+  background: none;
+  transition: background 0.2s;
+}
+.toggle input[type="checkbox"]::after {
+  width: 20px;
+  height: 20px;
+  margin: 4px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 1;
+  transform: none;
+  transition: transform 0.2s;
+}
+.toggle input[type="checkbox"]:checked { background: var(--accent); }
+.toggle input[type="checkbox"]:checked::after { background: var(--on-accent); transform: translateX(20px); }
+.requests { width: 100%; justify-content: space-between; margin-bottom: 16px; color: var(--accent); text-align: left; }
+.request { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
+.request > span { min-width: 0; }
+.choices { display: flex; gap: 8px; }
 .ring { width: 76px; height: 76px; }
 .ring circle { fill: none; stroke: var(--accent); stroke-width: 7; opacity: 0.2; }
 .ring .value {
@@ -97,7 +123,7 @@ button:disabled { opacity: 0.6; cursor: default; }
   transition: stroke-dasharray 0.4s ease-out;
 }
 .ring text { fill: var(--text); font-size: 18px; font-weight: 700; text-anchor: middle; }
-@media (prefers-reduced-motion: reduce) { .ring .value { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ring .value, .toggle input[type="checkbox"], .toggle input[type="checkbox"]::after { transition: none; } }
 
 .card, .empty { background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
 .card { list-style: none; margin: 0; padding: 0; overflow: hidden; }
