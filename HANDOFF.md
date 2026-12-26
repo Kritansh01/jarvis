@@ -9,7 +9,7 @@ Update this file whenever the state changes.
 | Item | State |
 |---|---|
 | Local repo with schema, `speak` function and tests | Done, `npm.cmd test` passes |
-| GitHub repo (must be **private**) | Not created yet |
+| GitHub repo `Kritansh01/jarvis` | Created, **public** by the user's choice (2026-12-27) |
 | Supabase project | Not linked; whether the user has an account is unknown |
 | Migration on Supabase | Not applied |
 | Secrets | Not set |
@@ -32,7 +32,7 @@ The user asked for the same kind of setup as `Kritansh01/katha-reels`.
 
 - Same: one GitHub repo, `HANDOFF.md` as the memory between sessions, small commits on `main`,
   ElevenLabs voice, secrets kept outside the repo.
-- Different: this repo is private because it concerns personal data. Jarvis runs on Supabase
+- Different: Jarvis runs on Supabase
   so that the iPhone can call it at 7:00 AM; Katha runs inside scheduled Claude sessions.
 
 ## 4. Voice function
@@ -48,7 +48,7 @@ The user asked for the same kind of setup as `Kritansh01/katha-reels`.
 
 ## 5. Next steps
 
-1. User creates the private GitHub repo; push `main`.
+1. ~~Create the GitHub repo and push `main`~~ done.
 2. User creates a Supabase project; log in and link the CLI.
 3. Apply the migration, set the secrets, deploy `speak`, test one short phrase.
 4. Milestone 1: Supabase Auth, `profiles` table, per-user limits.
@@ -65,3 +65,4 @@ No code from either has been used.
 
 - Commit as `-c user.name="Claude" -c user.email="noreply@anthropic.com"`.
 - Never commit `.env` files or audio.
+- The repo is public: never write personal data here (emails, calendar, goals, routines, account IDs). It belongs in the database.
