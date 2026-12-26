@@ -17,7 +17,7 @@ Update this file whenever the state changes.
 | Real ElevenLabs audio | Works: HTTP 200, `audio/mpeg`, played on the PC 2026-12-27 |
 | Milestone 1: user login, profiles, device tokens, per-user limits | Live and tested 2026-12-27; the owner has logged in |
 | Registration | Open since 2026-12-27, the user's choice after hearing the risk. New users get the free device voice; ElevenLabs only after the owner approves. Confirmation emails to other people need SMTP, which is not set up |
-| Dashboard (`web/`) | Built and tested against a local stand-in with the real migrations. **Do not host it**: on 2026-12-27 the user said no hosting, only an iPhone build that they install themselves |
+| Dashboard (`web/`) | Built and tested against a local stand-in with the real migrations. Main way to use it on the iPhone: Home Screen, from https://kritansh01.github.io/jarvis/. The user first refused hosting, then agreed on 2026-12-27. Needs Pages, Source "GitHub Actions" |
 | iPhone app (`ios-app/`, `.github/workflows/ios.yml`) | Workflow added 2026-12-27; see 5b |
 | Ask Jarvis (`ask` function, Ask page) | Deployed 2026-12-27, tested only with fake AI answers. Works after the keys are set with `scripts/set-ai-keys.ps1` |
 | iPhone Shortcut | Not done |
@@ -77,7 +77,7 @@ The user asked for the same kind of setup as `Kritansh01/katha-reels`.
 4. ~~Milestone 1~~ done. A web session login is covered by local tests only; try it live with the dashboard.
 5. Milestones 2 and 3 are one piece of work: the dashboard in `web/` uses Supabase's own REST API,
    which the RLS rules protect, so there is no separate goals and routines backend.
-   The user installs it as an iPhone app (5b). It is not hosted anywhere.
+   `.github/workflows/pages.yml` publishes it on every push that touches `web/`. The `.ipa` (5b) is the alternative.
 6. Milestone 4: the 7:00 AM briefing, made on the server, with an iPhone Shortcut and its own device token.
 7. Later: a room device with a microphone and speaker (the user's idea, 2026-12-27). It would use its own
    device token. Unlike an iPhone web app, it can ring alarms and listen for a wake word.
@@ -105,7 +105,6 @@ The user asked for the same kind of setup as `Kritansh01/katha-reels`.
   of the run (sign-in needed, kept 30 days), under Actions, "Build iPhone app".
 - The user installs it from Windows with Sideloadly, which signs it with their Apple ID. With a free Apple ID it works
   for 7 days and must then be installed again. Never ask for the Apple password.
-- Confirmation emails link to `site_url`, which is not hosted. Decide what they should open before setting up SMTP.
 
 ## 6. References
 
