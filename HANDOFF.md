@@ -14,7 +14,7 @@ Update this file whenever the state changes.
 | Migration `20261227000100` on Supabase | Applied and verified 2026-12-27 (5 tables, RLS on, no anonymous access) |
 | Secrets | All 4 set 2026-12-27 through `scripts/set-secrets.ps1` (values never seen by Claude) |
 | `speak` deployed | Done 2026-12-27; rejects missing and wrong tokens |
-| Real ElevenLabs audio | Not tested yet; run `scripts/test-speak.ps1` |
+| Real ElevenLabs audio | First try 2026-12-27 failed: Jarvis token accepted, ElevenLabs answered 401 (key problem). Set a new key with `set-secrets.ps1 -KeepToken`, retest |
 | iPhone Shortcut | Not done |
 
 The starter files that `CLAUDE.md` section 3 expects were not on the user's machine,

@@ -1,5 +1,5 @@
 // No network and no real credentials: both outside services are faked.
-import { handle } from "./handler.ts";
+import { errorCode, handle } from "./handler.ts";
 
 const TOKEN = "test-token-".padEnd(40, "x");
 const config: Record<string, string> = {
@@ -109,4 +109,16 @@ check(
 check("refuses a short server token", () => post(hello), 500, "", fakes, {
   ...config,
   JARVIS_SPEAK_TOKEN: "short",
+});
+
+Deno.test("logs only a short provider code", async () => {
+  const code = (status: unknown) =>
+    errorCode(Response.json({ detail: { status, message: "SECRET" } }));
+  if (await code("invalid_api_key") !== "invalid_api_key") {
+    throw new Error("code lost");
+  }
+  if (await code("key SECRET 123") !== "unknown") throw new Error("leaked");
+  if (await errorCode(new Response("SECRET")) !== "unknown") {
+    throw new Error("leaked");
+  }
 });

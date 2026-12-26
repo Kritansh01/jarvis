@@ -27,6 +27,15 @@ async function sameToken(given: string, expected: string): Promise<boolean> {
   return diff === 0;
 }
 
+// Only a short code such as "invalid_api_key" may reach the logs, never the message.
+export async function errorCode(res: Response): Promise<string> {
+  try {
+    const code = (await res.json())?.detail?.status;
+    if (typeof code === "string" && /^[a-z_]{1,40}$/.test(code)) return code;
+  } catch { /* not JSON */ }
+  return "unknown";
+}
+
 export async function handle(
   req: Request,
   env: Env,
@@ -116,8 +125,11 @@ export async function handle(
       },
     );
     if (!res.ok) {
-      await res.body?.cancel();
-      console.error("speak: ElevenLabs returned status", res.status);
+      console.error(
+        "speak: ElevenLabs returned status",
+        res.status,
+        await errorCode(res),
+      );
       return fail(502, "Voice provider error");
     }
     return new Response(res.body, {
