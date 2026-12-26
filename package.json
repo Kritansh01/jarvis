@@ -3,12 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "check": "deno check supabase/functions/speak/index.ts supabase/functions/speak/handler_test.ts",
+    "check": "deno check supabase/functions",
     "lint": "deno lint supabase/functions",
     "fmt": "deno fmt supabase/functions",
+    "web": "npm --prefix web run dev",
     "test:db": "node --test tests/migration.test.mjs",
-    "test:functions": "deno test supabase/functions",
-    "test": "npm run check && npm run lint && npm run test:db && npm run test:functions"
+    "test:unit": "deno test supabase/functions web/src",
+    "test:web": "npm --prefix web run build",
+    "test": "npm run check && npm run lint && npm run test:db && npm run test:unit && npm run test:web"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",

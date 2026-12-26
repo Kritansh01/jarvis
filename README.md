@@ -9,6 +9,7 @@ Supabase (PostgreSQL + Edge Functions) and ElevenLabs, called from an iPhone Sho
 
 ```powershell
 npm.cmd install
+npm.cmd --prefix web install
 npm.cmd test
 ```
 
@@ -24,4 +25,5 @@ PostgreSQL, and tests the function with fake services. It uses no ElevenLabs cre
 - `scripts/set-secrets.ps1`: masked window for the ElevenLabs key.
 - `scripts/new-token.ps1`: makes a new Jarvis token and saves it encrypted on this PC.
 - `scripts/test-speak.ps1`: plays the live voice (uses credits).
+- `web/`: the dashboard (React, TypeScript, Vite). Start it with `npm.cmd run web`.
 - `tests/`: migration and Row Level Security tests.

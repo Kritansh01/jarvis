@@ -16,6 +16,7 @@ Update this file whenever the state changes.
 | `speak` deployed | Done 2026-12-27; rejects missing and wrong tokens |
 | Real ElevenLabs audio | Works: HTTP 200, `audio/mpeg`, played on the PC 2026-12-27 |
 | Milestone 1: user login, profiles, device tokens, per-user limits | Live and tested 2026-12-27; one user exists, public sign-ups are off |
+| Dashboard (`web/`, installable on the iPhone) | Built and tested against a local stand-in with the real migrations; **not online yet**, no live login tried |
 | iPhone Shortcut | Not done |
 
 The starter files that `CLAUDE.md` section 3 expects were not on the user's machine,
@@ -58,7 +59,21 @@ The user asked for the same kind of setup as `Kritansh01/katha-reels`.
 2. ~~Create the Supabase project, log in, link the CLI~~ done.
 3. ~~Apply the migration, set the secrets, deploy `speak`~~ done. Real audio tested. Milestone 0 is complete.
 4. ~~Milestone 1~~ done. A web session login is covered by local tests only; try it live with the dashboard.
-5. Milestone 2: goals and routines API.
+5. Milestones 2 and 3 are one piece of work: the dashboard in `web/` uses Supabase's own REST API,
+   which the RLS rules protect, so there is no separate goals and routines backend.
+   1. The user sets GitHub, Settings, Pages, Source to "GitHub Actions".
+   2. Push `.github/workflows/pages.yml`; the address is https://kritansh01.github.io/jarvis/.
+   3. The user logs in, checks the voice button, and adds the page to the iPhone Home Screen.
+6. Milestone 4: the 7:00 AM briefing, made on the server, with an iPhone Shortcut and its own device token.
+7. Later: a room device with a microphone and speaker (the user's idea, 2026-12-27). It would use its own
+   device token. Unlike an iPhone web app, it can ring alarms and listen for a wake word.
+
+## 5a. Dashboard notes
+
+- `npm.cmd run web` starts it on http://localhost:5173 against the live project.
+- The Supabase URL and publishable key in `web/src/api.ts` are public by design. Secret keys never go in `web/`.
+- "Aaj ka plan suno" reads out only saved data and uses voice credits on every tap.
+- A web app cannot ring an alarm or listen while it is closed. Do not promise either.
 
 ## 6. References
 

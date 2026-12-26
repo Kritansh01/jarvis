@@ -1,3 +1,6 @@
+import { withCors } from "../_shared/cors.ts";
 import { handle } from "./handler.ts";
 
-Deno.serve((req) => handle(req, (name) => Deno.env.get(name)));
+Deno.serve((req) =>
+  withCors(req, (r) => handle(r, (name) => Deno.env.get(name)))
+);

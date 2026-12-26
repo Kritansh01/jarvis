@@ -1,0 +1,14 @@
+{
+  "name": "Jarvis",
+  "short_name": "Jarvis",
+  "description": "Personal assistant: goals, routines and daily progress",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14181c",
+  "theme_color": "#14181c",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
