@@ -14,7 +14,7 @@ Update this file whenever the state changes.
 | Migration `20261227000100` on Supabase | Applied and verified 2026-12-27 (5 tables, RLS on, no anonymous access) |
 | Secrets | All 4 set 2026-12-27 through `scripts/set-secrets.ps1` (values never seen by Claude) |
 | `speak` deployed | Done 2026-12-27; rejects missing and wrong tokens |
-| Real ElevenLabs audio | First try 2026-12-27 failed: Jarvis token accepted, ElevenLabs answered 401 (key problem). Set a new key with `set-secrets.ps1 -KeepToken`, retest |
+| Real ElevenLabs audio | Works: HTTP 200, `audio/mpeg`, played on the PC 2026-12-27 |
 | iPhone Shortcut | Not done |
 
 The starter files that `CLAUDE.md` section 3 expects were not on the user's machine,
@@ -22,7 +22,7 @@ so this starter was written from scratch on 2026-12-27.
 
 ## 2. Rules
 
-1. Never ask for API keys, passwords or tokens in chat. Open a masked window instead: `scripts/set-secrets.ps1` (add `-KeepToken` to change only the ElevenLabs values).
+1. Never ask for API keys, passwords or tokens in chat. Open a masked window instead: `scripts/set-secrets.ps1` for ElevenLabs, `scripts/new-token.ps1` for the Jarvis token.
 2. Ask before sending email, deleting data or changing calendar events.
 3. Never invent events, emails or progress. Label sample data as sample.
 4. Do not say something is deployed or tested unless it was run and seen to work.
@@ -45,13 +45,15 @@ The user asked for the same kind of setup as `Kritansh01/katha-reels`.
   Reservations are not refunded if ElevenLabs fails.
 - If the ElevenLabs account is shared with Katha Sanskar, both use the same monthly credits.
   Check the remaining credits before raising a limit.
+- An encrypted copy of the Jarvis token is in `.local/` (gitignored, readable only by the user's Windows account); `test-speak.ps1` uses it.
+- The ElevenLabs key starts with `sk_`; the key ID from the dashboard list does not work.
 - The static token is temporary. Milestone 1 replaces it with Supabase Auth.
 
 ## 5. Next steps
 
 1. ~~Create the GitHub repo and push `main`~~ done.
 2. ~~Create the Supabase project, log in, link the CLI~~ done.
-3. ~~Apply the migration, set the secrets, deploy `speak`~~ done. Test one short phrase with real audio.
+3. ~~Apply the migration, set the secrets, deploy `speak`~~ done. Real audio tested. Milestone 0 is complete.
 4. Milestone 1: turn off public sign-ups on the hosted project (`config.toml` has not been pushed), Supabase Auth, `profiles` table, per-user limits.
 
 ## 6. References
