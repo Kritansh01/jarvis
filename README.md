@@ -20,4 +20,5 @@ PostgreSQL, and tests the function with fake services. It uses no ElevenLabs cre
 - `supabase/migrations/`: database schema. Change it only by adding a migration.
 - `supabase/functions/speak/`: text in, MP3 out. `handler.ts` holds the logic.
 - `supabase/functions/.env.example`: names of the secrets and limits.
+- `scripts/set-secrets.ps1`, `scripts/test-speak.ps1`: masked windows to set the secrets and to hear the live voice (uses credits).
 - `tests/`: migration and Row Level Security tests.
