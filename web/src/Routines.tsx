@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { PageProps } from "./App.tsx";
 import { clock, DAYS, daysLabel, type Routine } from "./day.ts";
 import { EditForm } from "./EditForm.tsx";
+import { Icon } from "./Icon.tsx";
 
 const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7];
 
@@ -20,7 +21,7 @@ export function Routines({ routines, profile, run }: PageProps) {
       <EditForm
         table="routines"
         item={routine}
-        heading={routine ? "Routine badlo" : "Nayi routine"}
+        heading={routine ? "Edit routine" : "New routine"}
         valid={days.length > 0}
         run={run}
         close={() => setEditing(null)}
@@ -41,7 +42,7 @@ export function Routines({ routines, profile, run }: PageProps) {
           <input name="local_time" type="time" defaultValue={routine?.local_time.slice(0, 5) ?? "07:00"} required />
         </label>
         <fieldset>
-          <legend>Kaunse din</legend>
+          <legend>Repeat on</legend>
           <div className="days">
             {DAYS.map((label, i) => (
               <label key={label}>
@@ -54,11 +55,11 @@ export function Routines({ routines, profile, run }: PageProps) {
               </label>
             ))}
           </div>
-          {!days.length && <p className="error">Kam se kam ek din chuno.</p>}
+          {!days.length && <p className="error">Choose at least one day.</p>}
         </fieldset>
         <label className="switch">
           <input name="is_active" type="checkbox" defaultChecked={routine?.is_active ?? true} />
-          Routine chalu hai
+          Routine is on
         </label>
       </EditForm>
     );
@@ -68,21 +69,23 @@ export function Routines({ routines, profile, run }: PageProps) {
     <>
       <header className="row">
         <h1>Routines</h1>
-        <button className="primary" onClick={() => open("new")}>Nayi routine</button>
+        <button className="primary" onClick={() => open("new")}><Icon name="plus" />New routine</button>
       </header>
       {!routines.length && (
-        <p className="empty">Abhi koi routine nahi hai. Jaise: subah 6:30 exercise, raat 10 baje reading.</p>
+        <div className="empty"><p>No routines yet. For example: exercise at 6:30 AM, reading at 10 PM.</p></div>
       )}
       {routines.length > 0 && (
         <ul className="card">
           {routines.map((r) => (
             <li key={r.id}>
               <button className={r.is_active ? "item" : "item off"} onClick={() => open(r)}>
-                <span className="title">{r.title}</span>
-                <span className="detail">
-                  {clock(r.local_time)} · {daysLabel(r.repeat_days)}
-                  {!r.is_active && " · Band"}
+                <span>
+                  <span className="title">{r.title}</span>
+                  <span className="detail">
+                    {clock(r.local_time)} · {r.is_active ? daysLabel(r.repeat_days) : "Off"}
+                  </span>
                 </span>
+                <Icon name="next" />
               </button>
             </li>
           ))}

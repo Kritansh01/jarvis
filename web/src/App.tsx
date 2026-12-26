@@ -3,6 +3,7 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { type Everything, loadEverything, loadProgress, supabase } from "./api.ts";
 import { dateIn, type Progress } from "./day.ts";
 import { Goals } from "./Goals.tsx";
+import { Icon } from "./Icon.tsx";
 import { Routines } from "./Routines.tsx";
 import { Settings } from "./Settings.tsx";
 import { Today } from "./Today.tsx";
@@ -14,7 +15,8 @@ export type PageProps = Everything & {
   run: (change: () => Promise<void>) => Promise<boolean>;
 };
 
-const TABS = { today: "Aaj", goals: "Goals", routines: "Routines", settings: "Settings" };
+const TABS = { today: "Today", goals: "Goals", routines: "Routines", settings: "Settings" };
+type Tab = keyof typeof TABS;
 
 export function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -22,7 +24,7 @@ export function App() {
     const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
     return () => data.subscription.unsubscribe();
   }, []);
-  if (session === undefined) return <p className="center">Khul raha hai...</p>;
+  if (session === undefined) return <p className="center">Loading...</p>;
   return session ? <Dashboard key={session.user.id} /> : <Login />;
 }
 
@@ -40,16 +42,15 @@ function Login() {
     });
     setBusy(false);
     if (error) {
-      setError(
-        error.code === "invalid_credentials" ? "Email ya password galat hai." : `Login nahi hua: ${error.message}`,
-      );
+      setError(error.code === "invalid_credentials" ? "Wrong email or password." : `Could not log in: ${error.message}`);
     }
   }
 
   return (
     <main className="login">
+      <span className="mark"><Icon name="voice" /></span>
       <h1>Jarvis</h1>
-      <p className="muted">Apne account se login karo.</p>
+      <p className="muted">Log in to see your day.</p>
       <form onSubmit={submit}>
         <label>
           Email
@@ -60,14 +61,14 @@ function Login() {
           <input name="password" type="password" autoComplete="current-password" required />
         </label>
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="primary" disabled={busy}>{busy ? "Ruko..." : "Login"}</button>
+        <button className="primary" disabled={busy}>{busy ? "Logging in..." : "Log in"}</button>
       </form>
     </main>
   );
 }
 
 function Dashboard() {
-  const [tab, setTab] = useState<keyof typeof TABS>("today");
+  const [tab, setTab] = useState<Tab>("today");
   const [data, setData] = useState<Omit<PageProps, "run"> | null>(null);
   const [error, setError] = useState("");
 
@@ -80,7 +81,7 @@ function Dashboard() {
       setError("");
       return true;
     } catch (e) {
-      setError(navigator.onLine ? (e as Error).message : "Internet nahi hai. Connection check karo.");
+      setError(navigator.onLine ? (e as Error).message : "You are offline. Check your connection.");
       return false;
     }
   }, []);
@@ -95,29 +96,31 @@ function Dashboard() {
     return () => document.removeEventListener("visibilitychange", refresh);
   }, [run]);
 
+  function open(next: Tab) {
+    setTab(next);
+    scrollTo(0, 0);
+  }
+
   const props = data && { ...data, run };
   return (
     <>
       <main>
         {error && (
           <p className="error" role="alert">
-            {error} <button className="link" onClick={() => run(async () => {})}>Dobara try karo</button>
+            {error} <button className="link" onClick={() => run(async () => {})}>Try again</button>
           </p>
         )}
-        {!props && !error && <p className="center">Khul raha hai...</p>}
-        {props && tab === "today" && <Today {...props} openTab={setTab} />}
+        {!props && !error && <p className="center">Loading...</p>}
+        {props && tab === "today" && <Today {...props} openTab={open} />}
         {props && tab === "goals" && <Goals {...props} />}
         {props && tab === "routines" && <Routines {...props} />}
         {props && tab === "settings" && <Settings {...props} />}
       </main>
       <nav aria-label="Pages">
-        {Object.entries(TABS).map(([key, label]) => (
-          <button
-            key={key}
-            aria-current={tab === key ? "page" : undefined}
-            onClick={() => setTab(key as keyof typeof TABS)}
-          >
-            {label}
+        {(Object.keys(TABS) as Tab[]).map((key) => (
+          <button key={key} aria-current={tab === key ? "page" : undefined} onClick={() => open(key)}>
+            <Icon name={key} />
+            {TABS[key]}
           </button>
         ))}
       </nav>

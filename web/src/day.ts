@@ -20,16 +20,17 @@ export type Progress = {
   routine_id: string | null;
   completed: boolean;
 };
+export type Language = "hinglish" | "hindi" | "english";
 export type Profile = {
   user_id: string;
   display_name: string | null;
   timezone: string;
   briefing_enabled: boolean;
   briefing_time: string;
-  briefing_language: "hinglish" | "hindi" | "english";
+  briefing_language: Language;
 };
 
-export const DAYS = ["Som", "Mangal", "Budh", "Guru", "Shukra", "Shani", "Ravi"];
+export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 // YYYY-MM-DD in the user's timezone, not the phone's.
 export function dateIn(timezone: string, now = new Date()): string {
@@ -41,14 +42,14 @@ export function dateIn(timezone: string, now = new Date()): string {
   }).format(now);
 }
 
-export function hourIn(timezone: string, now = new Date()): number {
-  return Number(
-    new Intl.DateTimeFormat("en-GB", {
-      timeZone: timezone,
-      hour: "2-digit",
-      hourCycle: "h23",
-    }).format(now),
-  );
+// HH:MM in the user's timezone.
+export function timeIn(timezone: string, now = new Date()): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: timezone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(now);
 }
 
 // 1 = Monday ... 7 = Sunday, the same as repeat_days in the database.
@@ -62,8 +63,35 @@ export function clock(time: string): string {
 }
 
 export function daysLabel(days: number[]): string {
-  if (days.length === 7) return "Roz";
-  return [...days].sort((a, b) => a - b).map((d) => DAYS[d - 1]).join(", ");
+  const sorted = [...days].sort((a, b) => a - b);
+  const key = sorted.join("");
+  if (key === "1234567") return "Every day";
+  if (key === "12345") return "Weekdays";
+  if (key === "67") return "Weekends";
+  return sorted.map((d) => DAYS[d - 1]).join(", ");
+}
+
+export function longDate(date: string): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-IN", {
+    timeZone: "UTC",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+}
+
+export function dueLabel(target: string, today: string): string {
+  const days = Math.round((Date.parse(target) - Date.parse(today)) / 86_400_000);
+  if (days < 0) return `Overdue by ${-days} ${days === -1 ? "day" : "days"}`;
+  if (days === 0) return "Due today";
+  if (days <= 14) return `${days} ${days === 1 ? "day" : "days"} left`;
+  const date = new Date(`${target}T00:00:00Z`).toLocaleDateString("en-IN", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  return `By ${date}`;
 }
 
 export function routinesFor(date: string, routines: Routine[]): Routine[] {
@@ -81,43 +109,75 @@ export function activeGoals(goals: Goal[]): Goal[] {
     );
 }
 
-export function greeting(hour: number): string {
+export function greeting(time: string): string {
+  const hour = Number(time.slice(0, 2));
   if (hour >= 4 && hour < 12) return "Good morning";
   if (hour >= 12 && hour < 17) return "Good afternoon";
   return "Good evening";
 }
 
-// Says only what is really saved. Kept short because every character costs voice credits.
+type Phrases = {
+  none: string;
+  allDone: string;
+  item: (time: string, title: string) => string;
+  left: (count: number, list: string) => string;
+  more: string;
+  and: string;
+  focus: (goals: string) => string;
+};
+const PHRASES: Record<Language, Phrases> = {
+  english: {
+    none: "You have no routines today.",
+    allDone: "All of today's routines are done. Well done!",
+    item: (time, title) => `${title} at ${time}`,
+    left: (n, list) => `You have ${n} ${n === 1 ? "routine" : "routines"} left today: ${list}.`,
+    more: ", and more",
+    and: ", and ",
+    focus: (goals) => `Today's focus: ${goals}.`,
+  },
+  hinglish: {
+    none: "Aaj ke liye koi routine nahi hai.",
+    allDone: "Aaj ke saare routines poore ho gaye. Bahut badhiya!",
+    item: (time, title) => `${time} par ${title}`,
+    left: (n, list) => `Aaj ${n} routine baaki hain: ${list}.`,
+    more: ", aur kuch aur",
+    and: ", aur ",
+    focus: (goals) => `Aaj ka focus: ${goals}.`,
+  },
+  hindi: {
+    none: "आज के लिए कोई रूटीन नहीं है।",
+    allDone: "आज के सारे रूटीन पूरे हो गए। बहुत बढ़िया!",
+    item: (time, title) => `${time} पर ${title}`,
+    left: (n, list) => `आज ${n} रूटीन बाकी हैं: ${list}।`,
+    more: ", और कुछ और",
+    and: ", और ",
+    focus: (goals) => `आज का फोकस: ${goals}।`,
+  },
+};
+
+// What Jarvis says. Only what is really saved, and short: every character costs voice credits.
 export function summary(
+  language: Language,
   name: string | null,
-  hour: number,
+  time: string,
   routines: Routine[],
   goals: Goal[],
   done: Set<string>,
 ): string {
+  const say = PHRASES[language];
   const short = (s: string) => s.length > 60 ? `${s.slice(0, 57)}...` : s;
-  const parts = [`${greeting(hour)}${name ? ` ${name}` : ""}!`];
+  const parts = [`${greeting(time)}${name ? ` ${name}` : ""}!`];
   const left = routines.filter((r) => !done.has(r.id));
   if (!routines.length) {
-    parts.push("Aaj ke liye koi routine nahi hai.");
+    parts.push(say.none);
   } else if (!left.length) {
-    parts.push("Aaj ke saare routines poore ho gaye. Bahut badhiya!");
+    parts.push(say.allDone);
   } else {
-    const list = left.slice(0, 4).map((r) => `${clock(r.local_time)} par ${short(r.title)}`);
-    const more = left.length > 4 ? ", aur kuch aur" : "";
-    parts.push(`Aaj ${left.length} routine baaki hain: ${list.join(", ")}${more}.`);
+    const list = left.slice(0, 4).map((r) => say.item(clock(r.local_time), short(r.title))).join(", ");
+    parts.push(say.left(left.length, list + (left.length > 4 ? say.more : "")));
   }
   if (goals.length) {
-    parts.push(`Aaj ka focus: ${goals.slice(0, 2).map((g) => short(g.title)).join(", aur ")}.`);
+    parts.push(say.focus(goals.slice(0, 2).map((g) => short(g.title)).join(say.and)));
   }
   return parts.join(" ");
-}
-
-export function shortDate(date: string): string {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-IN", {
-    timeZone: "UTC",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
 }

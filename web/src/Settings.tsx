@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { saveProfile, supabase } from "./api.ts";
 import type { PageProps } from "./App.tsx";
-import type { Profile } from "./day.ts";
+import type { Language } from "./day.ts";
 
 export function Settings({ profile, run }: PageProps) {
   const [state, setState] = useState<"" | "busy" | "saved">("");
@@ -15,7 +15,7 @@ export function Settings({ profile, run }: PageProps) {
         display_name: String(form.get("display_name")).trim() || null,
         briefing_enabled: form.get("briefing_enabled") === "on",
         briefing_time: String(form.get("briefing_time")),
-        briefing_language: form.get("briefing_language") as Profile["briefing_language"],
+        briefing_language: form.get("briefing_language") as Language,
       })
     );
     setState(ok ? "saved" : "");
@@ -26,7 +26,7 @@ export function Settings({ profile, run }: PageProps) {
       <form onSubmit={submit} onChange={() => setState("")}>
         <h1>Settings</h1>
         <label>
-          Jarvis aapko kya bulaye
+          What should Jarvis call you?
           <input
             name="display_name"
             defaultValue={profile.display_name ?? ""}
@@ -35,29 +35,28 @@ export function Settings({ profile, run }: PageProps) {
           />
         </label>
         <label>
-          Briefing ka time
-          <input name="briefing_time" type="time" defaultValue={profile.briefing_time.slice(0, 5)} required />
-        </label>
-        <label>
-          Briefing ki bhasha
+          Jarvis speaks in
           <select name="briefing_language" defaultValue={profile.briefing_language}>
+            <option value="english">English</option>
             <option value="hinglish">Hinglish</option>
             <option value="hindi">Hindi</option>
-            <option value="english">English</option>
           </select>
+        </label>
+        <label>
+          Morning briefing time
+          <input name="briefing_time" type="time" defaultValue={profile.briefing_time.slice(0, 5)} required />
         </label>
         <label className="switch">
           <input name="briefing_enabled" type="checkbox" defaultChecked={profile.briefing_enabled} />
-          Subah ki briefing chahiye
+          I want a morning briefing
         </label>
-        <p className="muted">Roz apne aap aane wali briefing abhi bani nahi hai. Aapki pasand yahan save rahegi.</p>
-        <div className="actions">
-          <button className="primary" disabled={state === "busy"}>Save</button>
-          {state === "saved" && <span role="status">Save ho gaya</span>}
-        </div>
+        <p className="muted">The automatic morning briefing is not ready yet. Your choices are saved for it.</p>
+        <button className="primary" disabled={state === "busy"}>
+          {state === "busy" ? "Saving..." : state === "saved" ? "Saved" : "Save"}
+        </button>
       </form>
-      <button className="link logout" onClick={() => supabase.auth.signOut({ scope: "local" })}>
-        Is device se logout
+      <button className="logout" onClick={() => supabase.auth.signOut({ scope: "local" })}>
+        Log out on this device
       </button>
     </>
   );

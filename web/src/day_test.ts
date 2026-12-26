@@ -3,11 +3,13 @@ import {
   clock,
   dateIn,
   daysLabel,
+  dueLabel,
   type Goal,
-  hourIn,
+  type Language,
   type Routine,
   routinesFor,
   summary,
+  timeIn,
   weekday,
 } from "./day.ts";
 
@@ -32,7 +34,7 @@ const goal = (
 Deno.test("the day changes at midnight in India, not in UTC", () => {
   equal(dateIn("Asia/Kolkata", new Date("2026-12-27T18:29:00Z")), "2026-12-27");
   equal(dateIn("Asia/Kolkata", new Date("2026-12-27T18:31:00Z")), "2026-12-28");
-  equal(hourIn("Asia/Kolkata", new Date("2026-12-27T18:31:00Z")), 0);
+  equal(timeIn("Asia/Kolkata", new Date("2026-12-27T18:31:00Z")), "00:01");
 });
 
 Deno.test("weekdays match the database", () => {
@@ -40,13 +42,20 @@ Deno.test("weekdays match the database", () => {
   equal(weekday("2026-12-28"), 1); // Monday
 });
 
-Deno.test("times and days read well", () => {
+Deno.test("times, days and due dates read well", () => {
   equal(
     ["00:05:00", "07:00:00", "12:30:00", "19:45"].map(clock),
     ["12:05 AM", "7:00 AM", "12:30 PM", "7:45 PM"],
   );
-  equal(daysLabel([1, 2, 3, 4, 5, 6, 7]), "Roz");
-  equal(daysLabel([5, 1]), "Som, Shukra");
+  equal(
+    [[1, 2, 3, 4, 5, 6, 7], [5, 1, 2, 3, 4], [7, 6], [5, 1]].map(daysLabel),
+    ["Every day", "Weekdays", "Weekends", "Mon, Fri"],
+  );
+  equal(
+    ["2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28", "2027-01-10", "2027-01-11"]
+      .map((d) => dueLabel(d, "2026-12-27")),
+    ["Overdue by 2 days", "Overdue by 1 day", "Due today", "1 day left", "14 days left", "By 11 Jan 2027"],
+  );
 });
 
 Deno.test("only today's active routines, in time order", () => {
@@ -64,24 +73,28 @@ Deno.test("goals by priority, then date", () => {
   equal(activeGoals(all).map((g) => g.id), ["a", "b", "c"]);
 });
 
-Deno.test("the summary never invents anything", () => {
-  equal(summary(null, 8, [], [], new Set()), "Good morning! Aaj ke liye koi routine nahi hai.");
-  equal(
+Deno.test("the summary never invents anything, in every language", () => {
+  equal(summary("english", null, "08:00", [], [], new Set()), "Good morning! You have no routines today.");
+  const say = (language: Language) =>
     summary(
+      language,
       "Sample",
-      18,
+      "18:00",
       [routine("Walk", "06:00:00", [7]), routine("Gym", "19:00:00", [7])],
       [goal("Java", 1, null)],
       new Set(["Walk"]),
-    ),
-    "Good evening Sample! Aaj 1 routine baaki hain: 7:00 PM par Gym. Aaj ka focus: Java.",
-  );
+    );
+  equal(say("english"), "Good evening Sample! You have 1 routine left today: Gym at 7:00 PM. Today's focus: Java.");
+  equal(say("hinglish"), "Good evening Sample! Aaj 1 routine baaki hain: 7:00 PM par Gym. Aaj ka focus: Java.");
+  equal(say("hindi"), "Good evening Sample! आज 1 रूटीन बाकी हैं: 7:00 PM पर Gym। आज का फोकस: Java।");
 });
 
 Deno.test("the summary fits the voice limit", () => {
   const long = "x".repeat(200);
   const routines = Array.from({ length: 20 }, () => ({ ...routine("r", "06:00:00", [7]), title: long }));
   const goals = [goal("g", 1, null), goal("h", 1, null)].map((g) => ({ ...g, title: long }));
-  const text = summary("n".repeat(80), 8, routines, goals, new Set());
-  if (text.length > 1000) throw new Error(`too long: ${text.length}`);
+  for (const language of ["english", "hinglish", "hindi"] as const) {
+    const text = summary(language, "n".repeat(80), "08:00", routines, goals, new Set());
+    if (text.length > 1000) throw new Error(`too long: ${text.length}`);
+  }
 });

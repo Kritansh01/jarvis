@@ -72,7 +72,8 @@ The user asked for the same kind of setup as `Kritansh01/katha-reels`.
 
 - `npm.cmd run web` starts it on http://localhost:5173 against the live project.
 - The Supabase URL and publishable key in `web/src/api.ts` are public by design. Secret keys never go in `web/`.
-- "Aaj ka plan suno" reads out only saved data and uses voice credits on every tap.
+- All app text is in English (the user asked for it). What Jarvis says follows `briefing_language`.
+- "Hear today's plan" reads out only saved data and uses voice credits on every tap.
 - A web app cannot ring an alarm or listen while it is closed. Do not promise either.
 
 ## 6. References

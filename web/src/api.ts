@@ -60,9 +60,9 @@ export async function saveProfile(userId: string, values: Partial<Profile>) {
 }
 
 const SPEAK_ERRORS: Record<number, string> = {
-  401: "Login purana ho gaya. Logout karke dobara login karo.",
-  429: "Voice limit poori ho gayi. Kal phir try karo.",
-  502: "ElevenLabs se awaaz nahi mili. Thodi der baad try karo.",
+  401: "Your login has expired. Log out and log in again.",
+  429: "The voice limit has been reached. Try again tomorrow.",
+  502: "The voice service did not respond. Try again in a minute.",
 };
 
 // 0.1 second of silence as a WAV file.
@@ -104,7 +104,7 @@ export async function speak(text: string): Promise<void> {
     },
     body: JSON.stringify({ text }),
   });
-  if (!res.ok) throw new Error(SPEAK_ERRORS[res.status] ?? `Awaaz nahi bani (${res.status}).`);
+  if (!res.ok) throw new Error(SPEAK_ERRORS[res.status] ?? `Could not create the audio (${res.status}).`);
 
   const url = URL.createObjectURL(await res.blob());
   player.src = url;

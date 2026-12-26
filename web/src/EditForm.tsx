@@ -1,8 +1,9 @@
 import { type ReactNode, useState } from "react";
 import { remove, save } from "./api.ts";
 import type { PageProps } from "./App.tsx";
+import { Icon } from "./Icon.tsx";
 
-// The shared frame of the goal and routine forms: Save, Wapas and Delete.
+// The shared frame of the goal and routine forms: Back, Save and Delete.
 export function EditForm({ table, item, heading, values, valid = true, run, close, children }: {
   table: "goals" | "routines";
   item: { id: string; title: string } | null; // null when adding a new one
@@ -29,26 +30,26 @@ export function EditForm({ table, item, heading, values, valid = true, run, clos
         act(() => save(table, item?.id ?? null, row));
       }}
     >
-      <h1>{heading}</h1>
-      {children}
-      <div className="actions">
-        <button className="primary" disabled={busy || !valid}>Save</button>
-        <button type="button" onClick={close}>Wapas</button>
-        {item && (
-          <button
-            type="button"
-            className="danger"
-            disabled={busy}
-            onClick={() => {
-              if (confirm(`"${item.title}" aur iska progress delete kar dein? Ye wapas nahi aayega.`)) {
-                act(() => remove(table, item.id));
-              }
-            }}
-          >
-            Delete
-          </button>
-        )}
+      <div>
+        <button type="button" className="back" onClick={close}><Icon name="back" />Back</button>
+        <h1>{heading}</h1>
       </div>
+      {children}
+      <button className="primary" disabled={busy || !valid}>{busy ? "Saving..." : "Save"}</button>
+      {item && (
+        <button
+          type="button"
+          className="danger"
+          disabled={busy}
+          onClick={() => {
+            if (confirm(`Delete "${item.title}" and its progress? This cannot be undone.`)) {
+              act(() => remove(table, item.id));
+            }
+          }}
+        >
+          Delete
+        </button>
+      )}
     </form>
   );
 }
