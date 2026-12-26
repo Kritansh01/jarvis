@@ -17,7 +17,7 @@ Update this file whenever the state changes.
 | Real ElevenLabs audio | Works: HTTP 200, `audio/mpeg`, played on the PC 2026-12-27 |
 | Milestone 1: user login, profiles, device tokens, per-user limits | Live and tested 2026-12-27; the owner has logged in |
 | Registration | Open since 2026-12-27, the user's choice after hearing the risk. New users get the free device voice; ElevenLabs only after the owner approves. Confirmation emails to other people need SMTP, which is not set up |
-| Dashboard (`web/`) | Built and tested against a local stand-in with the real migrations. Main way to use it on the iPhone: Home Screen, from https://kritansh01.github.io/jarvis/. The user first refused hosting, then agreed on 2026-12-27. Needs Pages, Source "GitHub Actions" |
+| Dashboard (`web/`) | Built and tested against a local stand-in with the real migrations. Main way to use it on the iPhone: Home Screen, from https://kritansh01.github.io/jarvis/. The user first refused hosting, then agreed on 2026-12-27. Pages was switched on the same day |
 | iPhone app (`ios-app/`, `.github/workflows/ios.yml`) | Workflow added 2026-12-27; see 5b |
 | Ask Jarvis (`ask` function, Ask page) | Deployed 2026-12-27, tested only with fake AI answers. Works after the keys are set with `scripts/set-ai-keys.ps1` |
 | iPhone Shortcut | Not done |

@@ -1,4 +1,4 @@
-# Builds web/ and publishes it on GitHub Pages: https://kritansh01.github.io/jarvis/
+# Builds web/ and publishes it on GitHub Pages (Source: GitHub Actions): https://kritansh01.github.io/jarvis/
 name: Publish dashboard
 on:
   push:
