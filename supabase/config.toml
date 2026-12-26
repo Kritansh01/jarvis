@@ -14,3 +14,6 @@ enable_confirmations = true
 # The function checks the login itself, because it also accepts device tokens
 # (see functions/_shared/auth.ts), which the built-in check would refuse.
 verify_jwt = false
+
+[functions.ask]
+verify_jwt = false # the same reason

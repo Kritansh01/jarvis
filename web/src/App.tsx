@@ -1,6 +1,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { useCallback, useEffect, useState } from "react";
 import { type Everything, loadEverything, loadProgress, supabase } from "./api.ts";
+import { Ask } from "./Ask.tsx";
 import { dateIn, type Progress } from "./day.ts";
 import { Goals } from "./Goals.tsx";
 import { Icon } from "./Icon.tsx";
@@ -16,7 +17,7 @@ export type PageProps = Everything & {
   run: (change: () => Promise<void>) => Promise<boolean>;
 };
 
-const TABS = { today: "Today", goals: "Goals", routines: "Routines", settings: "Settings" };
+const TABS = { today: "Today", ask: "Ask", goals: "Goals", routines: "Routines", settings: "Settings" };
 type Tab = keyof typeof TABS;
 
 export function App() {
@@ -74,6 +75,7 @@ function Dashboard() {
         )}
         {!props && !error && <p className="center">Loading...</p>}
         {props && tab === "today" && <Today {...props} openTab={open} />}
+        {props && tab === "ask" && <Ask {...props} />}
         {props && tab === "goals" && <Goals {...props} />}
         {props && tab === "routines" && <Routines {...props} />}
         {props && tab === "settings" && <Settings {...props} />}

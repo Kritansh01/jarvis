@@ -11,13 +11,14 @@ Update this file whenever the state changes.
 | Local repo with schema, `speak` function and tests | Done, `npm.cmd test` passes |
 | GitHub repo `Kritansh01/jarvis` | Created, **public** by the user's choice (2026-12-27) |
 | Supabase project `Jarvis` | Created and CLI linked; Free plan expected; region Ireland (eu-west-1), kept by the user's choice |
-| Migrations on Supabase | All four applied and verified 2026-12-27 (RLS on every table, no anonymous access) |
+| Migrations on Supabase | All five applied and verified 2026-12-27 (RLS on every table, no anonymous access) |
 | Secrets | The 3 `ELEVENLABS_*` secrets are set (values never seen by Claude); the old static token is deleted |
 | `speak` deployed | Done 2026-12-27; rejects missing and wrong tokens |
 | Real ElevenLabs audio | Works: HTTP 200, `audio/mpeg`, played on the PC 2026-12-27 |
 | Milestone 1: user login, profiles, device tokens, per-user limits | Live and tested 2026-12-27; the owner has logged in |
 | Registration | Open since 2026-12-27, the user's choice after hearing the risk. New users get the free device voice; ElevenLabs only after the owner approves. Confirmation emails to other people need SMTP, which is not set up |
 | Dashboard (`web/`, installable on the iPhone) | Built and tested against a local stand-in with the real migrations; **not online yet**, no live login tried |
+| Ask Jarvis (`ask` function, Ask page) | Deployed 2026-12-27, tested only with fake AI answers. Works after the keys are set with `scripts/set-ai-keys.ps1` |
 | iPhone Shortcut | Not done |
 
 The starter files that `CLAUDE.md` section 3 expects were not on the user's machine,
@@ -53,6 +54,19 @@ The user asked for the same kind of setup as `Kritansh01/katha-reels`.
   Check the remaining credits before raising a limit.
 - An encrypted copy of the Jarvis token is in `.local/` (gitignored, readable only by the user's Windows account); `test-speak.ps1` uses it.
 - The ElevenLabs key starts with `sk_`; the key ID from the dashboard list does not work.
+
+## 4a. Ask Jarvis
+
+- `POST /functions/v1/ask` with `{ "question", "history" }`, same tokens as `speak`. Answers `{ "answer" }`.
+- The user's decision (2026-12-27): the owner's questions go to the OpenAI API, everyone else's to Gemini.
+  There is no fallback from one to the other, so the owner's data never reaches Gemini.
+- Secrets: `OPENAI_API_KEY`, `GEMINI_API_KEY`; optional `OPENAI_MODEL` (default `gpt-6-luna`) and `GEMINI_MODEL`
+  (default `gemini-3.5-flash-lite`).
+- The free Gemini tier may use and review what it gets, and its terms say not to send personal information. So
+  users must agree on the Ask page first (`profiles.ai_consent`, checked in the database). Consider paid Gemini.
+- 50 questions per user per day (`ai_usage`). Questions and answers are not stored. It can only read, not change data.
+- "Connect ChatGPT" (each user's own plan) is what the user wants. On 2026-12-27 OpenAI allowed it only for open-source or
+  local apps with a 127.0.0.1 login; hosted apps need approval: https://openai.com/form/sign-in-with-chatgpt-interest/
 
 ## 5. Next steps
 

@@ -76,6 +76,32 @@ export async function setVoiceAccess(userId: string, approved: boolean) {
   unwrap(await supabase.rpc("set_voice_access", { p_user_id: userId, p_approved: approved }));
 }
 
+async function callFunction(name: string, body: object): Promise<Response> {
+  const { data } = await supabase.auth.getSession();
+  return fetch(`${API}/functions/v1/${name}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${data.session?.access_token ?? ""}`,
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+export type Turn = { question: string; answer: string };
+const ASK_ERRORS: Record<number, string> = {
+  401: "Your login has expired. Log out and log in again.",
+  429: "You have asked all your questions for today. Try again tomorrow.",
+  501: "Ask Jarvis is not set up yet.",
+  502: "The AI service did not answer. Try again in a minute.",
+};
+
+export async function ask(question: string, history: Turn[]): Promise<string> {
+  const res = await callFunction("ask", { question, history });
+  if (!res.ok) throw new Error(ASK_ERRORS[res.status] ?? `Could not get an answer (${res.status}).`);
+  return (await res.json()).answer;
+}
+
 const SPEAK_ERRORS: Record<number, string> = {
   401: "Your login has expired. Log out and log in again.",
   403: "Your voice access is waiting for approval.",
@@ -106,22 +132,18 @@ function silence(): string {
 
 const player = new Audio();
 
-// The ElevenLabs voice. Resolves when Jarvis has finished speaking.
-export async function speak(text: string): Promise<void> {
-  // iOS plays sound only when it starts inside a tap. Playing silence right away lets the
-  // same player play the real audio after it has been downloaded.
+// iOS plays sound only when it starts inside a tap. Playing silence in the tap lets the same
+// player, and the device voice, speak later, after an answer has arrived.
+export function unlockSound() {
   player.src = silence();
   player.play().catch(() => {});
+  if ("speechSynthesis" in window) speechSynthesis.speak(new SpeechSynthesisUtterance(""));
+}
 
-  const { data } = await supabase.auth.getSession();
-  const res = await fetch(`${API}/functions/v1/speak`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${data.session?.access_token ?? ""}`,
-    },
-    body: JSON.stringify({ text }),
-  });
+// The ElevenLabs voice. Resolves when Jarvis has finished speaking.
+export async function speak(text: string): Promise<void> {
+  unlockSound();
+  const res = await callFunction("speak", { text });
   if (!res.ok) throw new Error(SPEAK_ERRORS[res.status] ?? `Could not create the audio (${res.status}).`);
 
   const url = URL.createObjectURL(await res.blob());

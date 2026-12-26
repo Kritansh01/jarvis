@@ -31,6 +31,7 @@ export type Profile = {
   premium_voice: boolean; // the user's switch for the ElevenLabs voice; without approval it is a request
   voice_approved: boolean; // set by the owner, because ElevenLabs uses paid credits
   is_owner: boolean;
+  ai_consent: boolean; // agreed that questions go to the free Gemini service
 };
 
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];

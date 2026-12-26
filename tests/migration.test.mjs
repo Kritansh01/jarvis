@@ -143,3 +143,28 @@ test("premium voice: users ask, only the owner sees requests and approves", asyn
   await decide(A, A, false); // the owner cannot lose access by accident
   assert.equal((await profile(A)).voice_approved, true);
 });
+
+test("ask: consent, daily limit, only the user's own data, server only", async () => {
+  const C = "00000000-0000-0000-0000-00000000000c";
+  const start = async (user, daily = 2) =>
+    (await as("service_role", null, `select start_question('${user}', ${daily}) as r`))[0].r;
+  await as("authenticated", C, "insert into routines (title, local_time) values ('Sample walk', '06:00')");
+  assert.deepEqual(await start(C), { status: "consent" });
+  await as("authenticated", C, "update profiles set ai_consent = true");
+
+  const first = await start(C);
+  assert.equal(first.status, "ok");
+  assert.equal(first.is_owner, false);
+  assert.deepEqual(first.data.routines.map((r) => [r.title, r.time, r.done_today]), [["Sample walk", "06:00", false]]);
+  assert.deepEqual(first.data.goals, []); // A and B have goals
+  assert.doesNotMatch(JSON.stringify(first), /example.com/);
+  assert.equal((await start(C)).status, "ok");
+  assert.deepEqual(await start(C), { status: "limit" });
+
+  const owner = await start(A); // no consent needed: the owner uses OpenAI
+  assert.equal(owner.is_owner, true);
+  assert.equal(owner.data.done_last_7_days[0].title, "Sample goal");
+  assert.equal((await start(A, 0)).status, "limit");
+  await assert.rejects(as("authenticated", C, `select start_question('${A}', 9)`), /permission denied/);
+  await assert.rejects(as("authenticated", C, "select * from ai_usage"), /permission denied/);
+});

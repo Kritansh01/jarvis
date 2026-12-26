@@ -113,6 +113,17 @@ button:disabled { opacity: 0.6; cursor: default; }
 .request { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
 .request > span { min-width: 0; }
 .choices { display: flex; gap: 8px; }
+.consent { grid-template-columns: 1fr; }
+.examples { display: grid; gap: 10px; }
+.examples button { justify-content: flex-start; text-align: left; font-weight: 500; }
+.chat { overflow-wrap: anywhere; }
+.asked { width: fit-content; max-width: 85%; margin: 20px 0 12px auto; padding: 10px 16px; border-radius: 18px; background: var(--tint); }
+.answer { white-space: pre-wrap; }
+.ask { display: flex; gap: 10px; margin-top: 24px; }
+.ask input { flex: 1; }
+.ask .round { flex: none; width: 52px; min-height: 52px; padding: 0; border-radius: 50%; }
+.ask .live { outline: 4px solid var(--tint); }
+.small { font-size: 0.85rem; margin-top: 10px; }
 .ring { width: 76px; height: 76px; }
 .ring circle { fill: none; stroke: var(--accent); stroke-width: 7; opacity: 0.2; }
 .ring .value {

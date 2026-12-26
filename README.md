@@ -24,6 +24,7 @@ PostgreSQL, and tests the function with fake services. It uses no ElevenLabs cre
 - `supabase/functions/.env.example`: names of the secrets and limits.
 - `scripts/set-secrets.ps1`: masked window for the ElevenLabs key.
 - `scripts/new-token.ps1`: makes a new Jarvis token and saves it encrypted on this PC.
+- `scripts/set-ai-keys.ps1`: saves the OpenAI and Gemini keys for Ask Jarvis.
 - `scripts/test-speak.ps1`: plays the live voice (uses credits).
 - `web/`: the dashboard (React, TypeScript, Vite). Start it with `npm.cmd run web`.
 - `tests/`: migration and Row Level Security tests.
