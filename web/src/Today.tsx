@@ -67,10 +67,14 @@ export function Today({ profile, goals, routines, progress, date, run, openTab }
             {next ? `Next: ${next.title}, ${clock(next.local_time)}` : left.length ? "Some routines are past their time" : ""}
           </p>
         </div>
-        <button className="primary" onClick={listen} disabled={speaking}>
-          <Icon name="voice" />
-          {speaking ? "Jarvis is speaking..." : "Hear today's plan"}
-        </button>
+        {profile.voice_approved
+          ? (
+            <button className="primary" onClick={listen} disabled={speaking}>
+              <Icon name="voice" />
+              {speaking ? "Jarvis is speaking..." : "Hear today's plan"}
+            </button>
+          )
+          : <p className="wide muted">Jarvis can read this aloud once the owner approves voice for you.</p>}
       </section>
       {voiceError && <p className="error" role="alert">{voiceError}</p>}
 

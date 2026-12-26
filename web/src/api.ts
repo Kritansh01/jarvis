@@ -61,6 +61,7 @@ export async function saveProfile(userId: string, values: Partial<Profile>) {
 
 const SPEAK_ERRORS: Record<number, string> = {
   401: "Your login has expired. Log out and log in again.",
+  403: "Your voice access is waiting for approval.",
   429: "The voice limit has been reached. Try again tomorrow.",
   502: "The voice service did not respond. Try again in a minute.",
 };

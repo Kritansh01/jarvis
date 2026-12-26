@@ -90,16 +90,26 @@ test("device tokens belong to one user, can be revoked and hide their hash", asy
   assert.equal(await owner(), null);
 });
 
-test("voice limits: daily per user, monthly shared, server only", async () => {
+test("voice: approval first, daily limit per user, monthly shared, server only", async () => {
+  const C = "00000000-0000-0000-0000-00000000000c"; // registered after the last migration
   const reserve = async (user, n, day, month) =>
-    (await as("service_role", null, `select reserve_voice_chars('${user}', ${n}, ${day}, ${month}) as ok`))[0].ok;
-  assert.equal(await reserve(A, 60, 100, 1000), true); // month: 186 kept from before + 60
-  assert.equal(await reserve(A, 41, 100, 1000), false);
-  assert.equal(await reserve(B, 41, 100, 1000), true); // B has a separate daily limit
-  assert.equal(await reserve(A, 40, 100, 1000), true); // month: 327
-  assert.equal(await reserve(B, 1, 1000, 327), false);
-  assert.equal(await reserve(B, 1, 1000, 328), true);
-  assert.equal(await reserve(A, -5, 100, 1000), false);
+    (await as("service_role", null, `select reserve_voice_chars('${user}', ${n}, ${day}, ${month}) as r`))[0].r;
+  assert.equal(await reserve(C, 1, 100, 1000), "not_approved");
+  await assert.rejects(as("authenticated", C, "update profiles set voice_approved = true"), /permission denied/);
+  assert.equal(await reserve(A, 60, 100, 1000), "ok"); // month: 186 kept from before + 60
+  assert.equal(await reserve(A, 41, 100, 1000), "limit");
+  assert.equal(await reserve(B, 41, 100, 1000), "ok"); // B has a separate daily limit
+  assert.equal(await reserve(A, 40, 100, 1000), "ok"); // month: 327
+  assert.equal(await reserve(B, 1, 1000, 327), "limit");
+  assert.equal(await reserve(B, 1, 1000, 328), "ok");
+  assert.equal(await reserve(A, -5, 100, 1000), "limit");
   await assert.rejects(as("authenticated", A, `select reserve_voice_chars('${A}', 1, 100, 100)`), /permission denied/);
   await assert.rejects(as("authenticated", A, "select * from voice_usage"), /permission denied/);
+});
+
+test("one user cannot fill the database", async () => {
+  const add = (n) => as("authenticated", B, `insert into goals (title) select 'Sample ' || i from generate_series(1, ${n}) i`);
+  await add(200);
+  await assert.rejects(add(1), /limit of 200/);
+  await as("authenticated", A, "insert into goals (title) values ('Sample')"); // others are not affected
 });

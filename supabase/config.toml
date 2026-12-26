@@ -1,8 +1,14 @@
 project_id = "jarvis"
 
 [auth]
-# Personal app: create your own user from the Supabase dashboard, nobody else can sign up.
-enable_signup = false
+# Anyone may register, but voice stays off until the owner approves it (approve-voice.ps1).
+enable_signup = true
+minimum_password_length = 8
+site_url = "https://kritansh01.github.io/jarvis/"
+additional_redirect_urls = ["http://localhost:5173/"]
+
+[auth.email]
+enable_confirmations = true
 
 [functions.speak]
 # The function checks the login itself, because it also accepts device tokens

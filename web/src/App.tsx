@@ -1,9 +1,10 @@
 import type { Session } from "@supabase/supabase-js";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { type Everything, loadEverything, loadProgress, supabase } from "./api.ts";
 import { dateIn, type Progress } from "./day.ts";
 import { Goals } from "./Goals.tsx";
 import { Icon } from "./Icon.tsx";
+import { Login } from "./Login.tsx";
 import { Routines } from "./Routines.tsx";
 import { Settings } from "./Settings.tsx";
 import { Today } from "./Today.tsx";
@@ -26,45 +27,6 @@ export function App() {
   }, []);
   if (session === undefined) return <p className="center">Loading...</p>;
   return session ? <Dashboard key={session.user.id} /> : <Login />;
-}
-
-function Login() {
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({
-      email: String(form.get("email")).trim(),
-      password: String(form.get("password")),
-    });
-    setBusy(false);
-    if (error) {
-      setError(error.code === "invalid_credentials" ? "Wrong email or password." : `Could not log in: ${error.message}`);
-    }
-  }
-
-  return (
-    <main className="login">
-      <span className="mark"><Icon name="voice" /></span>
-      <h1>Jarvis</h1>
-      <p className="muted">Log in to see your day.</p>
-      <form onSubmit={submit}>
-        <label>
-          Email
-          <input name="email" type="email" autoComplete="username" required />
-        </label>
-        <label>
-          Password
-          <input name="password" type="password" autoComplete="current-password" required />
-        </label>
-        {error && <p className="error" role="alert">{error}</p>}
-        <button className="primary" disabled={busy}>{busy ? "Logging in..." : "Log in"}</button>
-      </form>
-    </main>
-  );
 }
 
 function Dashboard() {

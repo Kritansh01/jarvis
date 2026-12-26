@@ -11,13 +11,15 @@ $token = 'jv_' + [BitConverter]::ToString($bytes).Replace('-', '').ToLower()
 $sha = [Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($token))
 $hash = [BitConverter]::ToString($sha).Replace('-', '').ToLower()
 
-# Works only while the project has exactly one user, so a token can never go to the wrong person.
-$sql = "with u as (select id from auth.users where (select count(*) from auth.users) = 1), " +
+# For the user this PC already belongs to. The first time: the only user with voice approval.
+$sql = "with pc as (select user_id as id from public.device_tokens where label = 'pc' order by created_at desc limit 1), " +
+  "u as (select id from pc union all select user_id from public.profiles where voice_approved " +
+  "and not exists (select 1 from pc) and (select count(*) from public.profiles where voice_approved) = 1), " +
   "old as (update public.device_tokens set revoked_at = now() where label = 'pc' and revoked_at is null and user_id in (select id from u)) " +
   "insert into public.device_tokens (user_id, label, token_hash) select id, 'pc', '$hash' from u returning label"
 $out = (& npx.cmd supabase db query --remote --yes $sql) -join "`n"
 if ($LASTEXITCODE -ne 0 -or $out -notmatch '"label":\s*"pc"') {
-  Write-Host 'FAILED: no token was made. The project must have exactly one user.'; exit 1
+  Write-Host 'FAILED: no token was made. Exactly one user must have voice approval.'; exit 1
 }
 
 [void](New-Item -ItemType Directory -Force '.local')

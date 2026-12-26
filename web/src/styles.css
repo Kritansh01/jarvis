@@ -85,7 +85,8 @@ button:disabled { opacity: 0.6; cursor: default; }
 }
 .hero-title { font-size: 1.3rem; font-weight: 700; line-height: 1.25; }
 .hero .muted { color: inherit; opacity: 0.8; overflow-wrap: anywhere; }
-.hero .primary { grid-column: 1 / -1; min-height: 52px; }
+.hero .primary, .hero .wide { grid-column: 1 / -1; }
+.hero .primary { min-height: 52px; }
 .ring { width: 76px; height: 76px; }
 .ring circle { fill: none; stroke: var(--accent); stroke-width: 7; opacity: 0.2; }
 .ring .value {
@@ -183,6 +184,9 @@ legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
 .login { max-width: 420px; padding-top: 14vh; }
 .login h1 { font-size: 2.4rem; margin-top: 18px; }
 .login form { margin-top: 28px; }
+.notice { margin-top: 20px; padding: 14px 16px; border-radius: 14px; background: var(--tint); overflow-wrap: anywhere; }
+.hint { font-size: 0.88rem; font-weight: 400; color: var(--muted); }
+.switch-mode { margin-top: 16px; text-align: center; color: var(--muted); }
 .mark { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 18px; background: var(--accent); color: var(--on-accent); }
 .mark .icon { width: 36px; height: 36px; }
 

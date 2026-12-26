@@ -70,13 +70,14 @@ export async function handle(
   // Reserve quota first. If the counter cannot be read, stop rather than spend credits.
   // A reservation is kept even if ElevenLabs then fails, so the count can only be too high.
   try {
-    const allowed = await rpc(server, "reserve_voice_chars", {
+    const answer = await rpc(server, "reserve_voice_chars", {
       p_user_id: userId,
       p_chars: spoken.length,
       p_daily: limit(env, "SPEAK_DAILY_CHARS", 1500),
       p_monthly: limit(env, "SPEAK_MONTHLY_CHARS", 15000),
     }, fetcher);
-    if (allowed !== true) return fail(429, "Voice limit reached");
+    if (answer === "not_approved") return fail(403, "Voice is not approved");
+    if (answer !== "ok") return fail(429, "Voice limit reached");
   } catch (e) {
     console.error("speak: usage check failed:", (e as Error).message);
     return fail(503, "Usage check failed");

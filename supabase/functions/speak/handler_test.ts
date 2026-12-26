@@ -37,7 +37,7 @@ function fakes(replies: Replies) {
     const defaults: Required<Replies> = {
       device: [USER],
       session: [{ id: USER }],
-      quota: [true],
+      quota: ["ok"],
       voice: ["SECRET"],
     };
     const [body, status = 200] = replies[name] ?? defaults[name];
@@ -167,8 +167,15 @@ check(
   "device",
 );
 check("stops at the limit", () => post(hello), 429, "device,quota", {
-  quota: [false],
+  quota: ["limit"],
 });
+check(
+  "stops users without voice approval",
+  () => post(hello),
+  403,
+  "device,quota",
+  { quota: ["not_approved"] },
+);
 check("stops if the counter fails", () => post(hello), 503, "device,quota", {
   quota: [{}, 500],
 });

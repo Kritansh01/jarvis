@@ -28,6 +28,7 @@ export type Profile = {
   briefing_enabled: boolean;
   briefing_time: string;
   briefing_language: Language;
+  voice_approved: boolean; // set by the owner, because voice uses paid credits
 };
 
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];

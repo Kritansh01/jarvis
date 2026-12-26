@@ -11,11 +11,12 @@ Update this file whenever the state changes.
 | Local repo with schema, `speak` function and tests | Done, `npm.cmd test` passes |
 | GitHub repo `Kritansh01/jarvis` | Created, **public** by the user's choice (2026-12-27) |
 | Supabase project `Jarvis` | Created and CLI linked; Free plan expected; region Ireland (eu-west-1), kept by the user's choice |
-| Migrations on Supabase | Both applied and verified 2026-12-27 (RLS on every table, no anonymous access) |
+| Migrations on Supabase | All three applied and verified 2026-12-27 (RLS on every table, no anonymous access) |
 | Secrets | The 3 `ELEVENLABS_*` secrets are set (values never seen by Claude); the old static token is deleted |
 | `speak` deployed | Done 2026-12-27; rejects missing and wrong tokens |
 | Real ElevenLabs audio | Works: HTTP 200, `audio/mpeg`, played on the PC 2026-12-27 |
-| Milestone 1: user login, profiles, device tokens, per-user limits | Live and tested 2026-12-27; one user exists, public sign-ups are off |
+| Milestone 1: user login, profiles, device tokens, per-user limits | Live and tested 2026-12-27; the owner has logged in |
+| Registration | Open since 2026-12-27, the user's choice after hearing the risk. New users have no voice until approved. Confirmation emails to other people need SMTP, which is not set up |
 | Dashboard (`web/`, installable on the iPhone) | Built and tested against a local stand-in with the real migrations; **not online yet**, no live login tried |
 | iPhone Shortcut | Not done |
 
@@ -74,6 +75,11 @@ The user asked for the same kind of setup as `Kritansh01/katha-reels`.
 - The Supabase URL and publishable key in `web/src/api.ts` are public by design. Secret keys never go in `web/`.
 - All app text is in English (the user asked for it). What Jarvis says follows `briefing_language`.
 - "Hear today's plan" reads out only saved data and uses voice credits on every tap.
+- "Create account" needs a confirmed email. `profiles.voice_approved` is false for new users, and they cannot
+  change it. The owner approves with `scripts/approve-voice.ps1 -Email ...` (`-Remove` takes it back).
+- Each user can have at most 200 goals, 200 routines, 1000 memories and 20000 progress rows.
+- To close registration again: `enable_signup = false` in `supabase/config.toml`, then `supabase config push --remote`.
+- Testing against a stand-in server: use another port, never the preview the user logs in on.
 - A web app cannot ring an alarm or listen while it is closed. Do not promise either.
 
 ## 6. References
