@@ -5,6 +5,6 @@ project_id = "jarvis"
 enable_signup = false
 
 [functions.speak]
-# The function checks its own temporary token (JARVIS_SPEAK_TOKEN).
-# Milestone 1 replaces that token with Supabase Auth.
+# The function checks the login itself, because it also accepts device tokens
+# (see functions/_shared/auth.ts), which the built-in check would refuse.
 verify_jwt = false

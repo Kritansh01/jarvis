@@ -7,8 +7,8 @@
     "lint": "deno lint supabase/functions",
     "fmt": "deno fmt supabase/functions",
     "test:db": "node --test tests/migration.test.mjs",
-    "test:speak": "deno test supabase/functions/speak",
-    "test": "npm run check && npm run lint && npm run test:db && npm run test:speak"
+    "test:functions": "deno test supabase/functions",
+    "test": "npm run check && npm run lint && npm run test:db && npm run test:functions"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",

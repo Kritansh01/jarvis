@@ -19,6 +19,7 @@ PostgreSQL, and tests the function with fake services. It uses no ElevenLabs cre
 
 - `supabase/migrations/`: database schema. Change it only by adding a migration.
 - `supabase/functions/speak/`: text in, MP3 out. `handler.ts` holds the logic.
+- `supabase/functions/_shared/`: login check used by every function.
 - `supabase/functions/.env.example`: names of the secrets and limits.
 - `scripts/set-secrets.ps1`: masked window for the ElevenLabs key.
 - `scripts/new-token.ps1`: makes a new Jarvis token and saves it encrypted on this PC.

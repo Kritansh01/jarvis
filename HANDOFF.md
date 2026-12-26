@@ -15,6 +15,7 @@ Update this file whenever the state changes.
 | Secrets | All 4 set 2026-12-27 through `scripts/set-secrets.ps1` (values never seen by Claude) |
 | `speak` deployed | Done 2026-12-27; rejects missing and wrong tokens |
 | Real ElevenLabs audio | Works: HTTP 200, `audio/mpeg`, played on the PC 2026-12-27 |
+| Milestone 1 code: user login, profiles, device tokens, per-user limits | Written and tested locally, **not live yet** (see section 5) |
 | iPhone Shortcut | Not done |
 
 The starter files that `CLAUDE.md` section 3 expects were not on the user's machine,
@@ -38,23 +39,32 @@ The user asked for the same kind of setup as `Kritansh01/katha-reels`.
 
 ## 4. Voice function
 
-- `POST /functions/v1/speak` with `{ "text": "..." }` and `Authorization: Bearer <JARVIS_SPEAK_TOKEN>`.
-- Secrets: `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL_ID`, `JARVIS_SPEAK_TOKEN` (32+ characters).
-- `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are expected from Supabase itself. Confirm at first deploy.
-- Limits, in characters: 1000 per request, 1500 per day, 15000 per month (`SPEAK_*` variables).
+- `POST /functions/v1/speak` with `{ "text": "..." }` and `Authorization: Bearer <token>`.
+- Two kinds of token (`supabase/functions/_shared/auth.ts`): a Supabase Auth session, for the web app,
+  or a device token `jv_...`, for things that cannot log in, such as the iPhone Shortcut.
+  Device tokens belong to one user, can be revoked, and are stored only as a hash in `device_tokens`.
+- Until milestone 1 goes live, the deployed version still uses the static `JARVIS_SPEAK_TOKEN`.
+- Secrets: `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL_ID`.
+- `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` come from Supabase itself.
+- Limits, in characters: 1000 per request, 1500 per day for each user, 15000 per month in total (`SPEAK_*` variables).
   Reservations are not refunded if ElevenLabs fails.
 - If the ElevenLabs account is shared with Katha Sanskar, both use the same monthly credits.
   Check the remaining credits before raising a limit.
 - An encrypted copy of the Jarvis token is in `.local/` (gitignored, readable only by the user's Windows account); `test-speak.ps1` uses it.
 - The ElevenLabs key starts with `sk_`; the key ID from the dashboard list does not work.
-- The static token is temporary. Milestone 1 replaces it with Supabase Auth.
 
 ## 5. Next steps
 
 1. ~~Create the GitHub repo and push `main`~~ done.
 2. ~~Create the Supabase project, log in, link the CLI~~ done.
 3. ~~Apply the migration, set the secrets, deploy `speak`~~ done. Real audio tested. Milestone 0 is complete.
-4. Milestone 1: turn off public sign-ups on the hosted project (`config.toml` has not been pushed), Supabase Auth, `profiles` table, per-user limits.
+4. Milestone 1, in this order:
+   1. The user creates their own login in the dashboard (Authentication, Users, Add user).
+   2. `supabase db push --remote`, then `supabase functions deploy speak`.
+   3. `supabase config push`, which turns off public sign-ups. Check `config diff` first.
+   4. `scripts/new-token.ps1`, then `scripts/test-speak.ps1`.
+   5. Remove the unused `JARVIS_SPEAK_TOKEN` secret.
+5. Milestone 2: goals and routines API.
 
 ## 6. References
 

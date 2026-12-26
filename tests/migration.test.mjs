@@ -22,6 +22,10 @@ await db.exec(`
   insert into auth.users values ('${A}'), ('${B}');
 `);
 for (const f of (await readdir(dir)).filter((f) => f.endsWith(".sql")).sort()) {
+  // Data that already exists when the second migration runs, as on the live project.
+  if (f.startsWith("20261227000200")) {
+    await db.exec("insert into voice_usage values ((now() at time zone 'Asia/Kolkata')::date, 186, 3)");
+  }
   await db.exec(await readFile(new URL(f, dir), "utf8"));
 }
 
@@ -59,14 +63,43 @@ test("invalid values are rejected", async () => {
   await assert.rejects(as("authenticated", A, "insert into daily_progress (completed) values (true)"), /check constraint/);
 });
 
-test("voice limits hold and only the server can use them", async () => {
-  const reserve = async (n, day, month) =>
-    (await as("service_role", null, `select reserve_voice_chars(${n}, ${day}, ${month}) as ok`))[0].ok;
-  assert.equal(await reserve(60, 100, 1000), true);
-  assert.equal(await reserve(41, 100, 1000), false);
-  assert.equal(await reserve(40, 100, 1000), true);
-  assert.equal(await reserve(1, 1000, 100), false);
-  assert.equal(await reserve(-5, 100, 1000), false);
-  await assert.rejects(as("authenticated", A, "select reserve_voice_chars(1, 100, 100)"), /permission denied/);
+test("every user has a profile and can change only their own", async () => {
+  await db.exec("insert into auth.users values ('00000000-0000-0000-0000-00000000000c')");
+  assert.equal((await db.query("select * from profiles")).rows.length, 3); // two backfilled, one from the trigger
+  const [mine] = await as("authenticated", A, "select * from profiles");
+  assert.equal(mine.user_id, A);
+  assert.equal(mine.timezone, "Asia/Kolkata");
+  assert.equal((await as("authenticated", A, "update profiles set display_name = 'Sample' returning user_id")).length, 1);
+  assert.equal((await as("authenticated", B, "select display_name from profiles"))[0].display_name, null);
+  await assert.rejects(as("authenticated", A, "update profiles set timezone = 'Mars/Base'"), /time zone/);
+  await assert.rejects(as("authenticated", A, `update profiles set user_id = '${B}'`), /permission denied/);
+  await assert.rejects(as("anon", null, "select * from profiles"), /permission denied/);
+});
+
+test("device tokens belong to one user, can be revoked and hide their hash", async () => {
+  const hash = "a".repeat(64);
+  const owner = async () => (await as("service_role", null, `select device_token_user('${hash}') as id`))[0].id;
+  assert.equal(await owner(), null);
+  await as("service_role", null, `insert into device_tokens (user_id, label, token_hash) values ('${A}', 'pc', '${hash}')`);
+  assert.equal(await owner(), A);
+  assert.equal((await as("authenticated", A, "select id, label, last_used_at from device_tokens")).length, 1);
+  assert.equal((await as("authenticated", B, "select id from device_tokens")).length, 0);
+  await assert.rejects(as("authenticated", A, "select token_hash from device_tokens"), /permission denied/);
+  await assert.rejects(as("authenticated", A, `select device_token_user('${hash}')`), /permission denied/);
+  await as("service_role", null, "update device_tokens set revoked_at = now()");
+  assert.equal(await owner(), null);
+});
+
+test("voice limits: daily per user, monthly shared, server only", async () => {
+  const reserve = async (user, n, day, month) =>
+    (await as("service_role", null, `select reserve_voice_chars('${user}', ${n}, ${day}, ${month}) as ok`))[0].ok;
+  assert.equal(await reserve(A, 60, 100, 1000), true); // month: 186 kept from before + 60
+  assert.equal(await reserve(A, 41, 100, 1000), false);
+  assert.equal(await reserve(B, 41, 100, 1000), true); // B has a separate daily limit
+  assert.equal(await reserve(A, 40, 100, 1000), true); // month: 327
+  assert.equal(await reserve(B, 1, 1000, 327), false);
+  assert.equal(await reserve(B, 1, 1000, 328), true);
+  assert.equal(await reserve(A, -5, 100, 1000), false);
+  await assert.rejects(as("authenticated", A, `select reserve_voice_chars('${A}', 1, 100, 100)`), /permission denied/);
   await assert.rejects(as("authenticated", A, "select * from voice_usage"), /permission denied/);
 });
