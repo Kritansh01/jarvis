@@ -11,7 +11,7 @@ Update this file whenever the state changes.
 | Local repo with schema, `speak` function and tests | Done, `npm.cmd test` passes |
 | GitHub repo `Kritansh01/jarvis` | Created, **public** by the user's choice (2026-12-27) |
 | Supabase project `Jarvis` | Created and CLI linked; Free plan expected; region Ireland (eu-west-1), kept by the user's choice |
-| Migrations on Supabase | All six applied and verified 2026-12-27 (RLS on every table, no anonymous access) |
+| Migrations on Supabase | All seven applied and verified 2026-12-27 (RLS on every table, no anonymous access) |
 | Secrets | The 3 `ELEVENLABS_*` secrets are set (values never seen by Claude); the old static token is deleted |
 | `speak` deployed | Done 2026-12-27; rejects missing and wrong tokens |
 | Real ElevenLabs audio | Works: HTTP 200, `audio/mpeg`, played on the PC 2026-12-27 |
@@ -75,6 +75,17 @@ The user asked for the same kind of setup as `Kritansh01/katha-reels`.
 - 100 questions per user per day (`ai_usage`).
 - "Connect ChatGPT" (each user's own plan) is what the user wants. On 2026-12-27 OpenAI allowed it only for open-source or
   local apps with a 127.0.0.1 login; hosted apps need approval: https://openai.com/form/sign-in-with-chatgpt-interest/
+
+## 4b. Jarvis inside ChatGPT
+
+- The user has ChatGPT Go, which offers "Add custom MCP server" (seen 2026-12-27). So they can plan in ChatGPT, with its own
+  history and without API credit, and save into Jarvis. ChatGPT cannot give its chats to Jarvis.
+- `mcp` function: get_plan, save_plan, change_routine, mark_done, remember. No delete on purpose. SQL: `app_tool`.
+- Login: Supabase's OAuth server (beta) with dynamic registration, `[auth.oauth_server]` in `supabase/config.toml`.
+  The web app is the permission page (`Connect.tsx`, `?authorization_id=`) and accepts only chatgpt.com.
+- OAuth tokens would have the user's full access. `refuse_connected_apps` (PostgREST pre-request) blocks them in the REST API,
+  and `userIdFor` blocks them in `speak` and `ask`. Keep both when adding functions.
+- OpenAI's page says to use ChatGPT on the web for this; the ChatGPT phone app is untested.
 
 ## 5. Next steps
 

@@ -11,7 +11,7 @@ const dir = new URL("../supabase/migrations/", import.meta.url);
 
 const db = new PGlite();
 await db.exec(`
-  create role anon; create role authenticated; create role service_role bypassrls;
+  create role authenticator; create role anon; create role authenticated; create role service_role bypassrls;
   create schema auth;
   create table auth.users (id uuid primary key, email text);
   create function auth.uid() returns uuid language sql stable as
@@ -213,4 +213,50 @@ test("coach: named chats and shared facts are saved per user, trimmed, and priva
   await mine(`delete from chats where id = '${job}'`);
   assert.equal((await mine(`select * from chat_turns where chat_id = '${job}'`)).length, 0);
   assert.equal((await mine("select * from jarvis_memory")).length, 2); // facts stay
+});
+
+test("chatgpt: the tools work on the user's own data only", async () => {
+  const D = "00000000-0000-0000-0000-00000000000d";
+  await db.exec(`insert into auth.users values ('${D}')`);
+  const tool = async (name, args, user = D) =>
+    (await as("service_role", null, `select app_tool('${user}', '${name}', '${JSON.stringify(args)}') as r`))[0].r;
+  const items = [
+    { type: "goal", title: "Sample job", description: null, target_date: null, priority: 2 },
+    { type: "routine", title: "Sample Java", time: "20:00", days: [1, 5] },
+  ];
+  assert.deepEqual(await tool("save_plan", { items }), { added: 2, already_there: 0 });
+  assert.deepEqual(await tool("save_plan", { items }), { added: 0, already_there: 2 });
+
+  let plan = await tool("get_plan", {});
+  assert.equal(plan.goals[0].title, "Sample job");
+  const [r] = plan.routines;
+  assert.deepEqual([r.title, r.time, r.days, r.on, r.done_today], ["Sample Java", "20:00", [1, 5], true, false]);
+
+  assert.deepEqual(await tool("change_routine", { id: r.id, time: "19:30", on: false }), { found: true });
+  assert.deepEqual(await tool("mark_done", { id: r.id, done: true }), { found: true });
+  assert.deepEqual(await tool("mark_done", { id: plan.goals[0].id, done: true }), { found: true });
+  plan = await tool("get_plan", {});
+  assert.deepEqual([plan.routines[0].title, plan.routines[0].time, plan.routines[0].on, plan.routines[0].done_today], ["Sample Java", "19:30", false, true]);
+  assert.deepEqual(plan.routines[0].days, [1, 5]);
+  assert.equal(plan.goals[0].done_today, true);
+  assert.deepEqual(await tool("mark_done", { id: r.id, done: false }), { found: true });
+  assert.equal((await tool("get_plan", {})).routines[0].done_today, false);
+
+  // Another user's id finds nothing.
+  assert.deepEqual(await tool("change_routine", { id: r.id, title: "x" }, B), { found: false });
+  assert.deepEqual(await tool("mark_done", { id: r.id, done: true }, B), { found: false });
+
+  assert.deepEqual(await tool("remember", { facts: ["Likes tea", "Runs"] }), { added: 2 });
+  assert.deepEqual(await tool("remember", { facts: ["Runs"] }), { added: 0 });
+  await assert.rejects(tool("drop", {}), /Unknown tool/);
+  await assert.rejects(as("authenticated", D, `select app_tool('${D}', 'get_plan', '{}')`), /permission denied/);
+});
+
+test("chatgpt: a connected app's token is refused by the REST API", async () => {
+  const check = (claims) => db.query("select set_config('request.jwt.claims', $1, false)", [claims])
+    .then(() => as("authenticated", A, "select refuse_connected_apps()"));
+  await check("");
+  await check('{"sub":"a","role":"authenticated"}');
+  await assert.rejects(check('{"sub":"a","client_id":"x"}'), /Connected apps/);
+  await check("");
 });

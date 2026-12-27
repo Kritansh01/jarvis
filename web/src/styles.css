@@ -117,6 +117,9 @@ button:disabled { opacity: 0.6; cursor: default; }
 .examples { display: grid; gap: 10px; }
 .examples button { justify-content: flex-start; text-align: left; font-weight: 500; }
 .chat-title { font-size: 1.5rem; overflow-wrap: anywhere; }
+.stack { display: grid; gap: 10px; margin-top: 20px; }
+.address, .email { overflow-wrap: anywhere; }
+.address { user-select: all; }
 .chat-item { align-items: center; }
 .chat-end { scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .suggestions { margin-top: 16px; padding: 16px; border-radius: 18px; background: var(--tint); }

@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { saveProfile, setVoiceAccess, supabase } from "./api.ts";
 import type { PageProps } from "./App.tsx";
+import { ChatGpt } from "./ChatGpt.tsx";
 import type { Language } from "./day.ts";
 
 export function Settings({ profile, voiceRequests, run }: PageProps) {
@@ -62,6 +63,7 @@ export function Settings({ profile, voiceRequests, run }: PageProps) {
           {state === "busy" ? "Saving..." : state === "saved" ? "Saved" : "Save"}
         </button>
       </form>
+      <ChatGpt />
       {profile.is_owner && (
         <>
           <h2>Premium voice requests</h2>

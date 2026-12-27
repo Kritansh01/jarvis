@@ -10,6 +10,12 @@ additional_redirect_urls = ["http://localhost:5173/"]
 [auth.email]
 enable_confirmations = true
 
+[auth.oauth_server]
+# Lets ChatGPT log in to the mcp function. The web app at site_url shows the permission page.
+enabled = true
+authorization_url_path = "/"
+allow_dynamic_registration = true # ChatGPT registers itself
+
 [functions.speak]
 # The function checks the login itself, because it also accepts device tokens
 # (see functions/_shared/auth.ts), which the built-in check would refuse.
@@ -17,3 +23,6 @@ verify_jwt = false
 
 [functions.ask]
 verify_jwt = false # the same reason
+
+[functions.mcp]
+verify_jwt = false # it must answer 401 itself, with the address for the login

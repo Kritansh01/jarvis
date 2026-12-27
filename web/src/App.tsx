@@ -2,6 +2,7 @@ import type { Session } from "@supabase/supabase-js";
 import { useCallback, useEffect, useState } from "react";
 import { type Everything, loadEverything, loadProgress, supabase } from "./api.ts";
 import { Ask } from "./Ask.tsx";
+import { Connect } from "./Connect.tsx";
 import { dateIn, type Progress } from "./day.ts";
 import { Goals } from "./Goals.tsx";
 import { Icon } from "./Icon.tsx";
@@ -20,6 +21,8 @@ export type PageProps = Everything & {
 const TABS = { today: "Today", ask: "Ask", goals: "Goals", routines: "Routines", settings: "Settings" };
 type Tab = keyof typeof TABS;
 
+const authorizationId = new URLSearchParams(location.search).get("authorization_id");
+
 export function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   useEffect(() => {
@@ -27,7 +30,8 @@ export function App() {
     return () => data.subscription.unsubscribe();
   }, []);
   if (session === undefined) return <p className="center">Loading...</p>;
-  return session ? <Dashboard key={session.user.id} /> : <Login />;
+  if (!session) return <Login />;
+  return authorizationId ? <Connect id={authorizationId} /> : <Dashboard key={session.user.id} />;
 }
 
 function Dashboard() {

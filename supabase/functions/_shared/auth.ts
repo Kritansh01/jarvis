@@ -52,18 +52,32 @@ async function sha256Hex(text: string): Promise<string> {
   ).join("");
 }
 
+// A token of an app that the user connected with OAuth, such as ChatGPT, names that app.
+// Call this only after Supabase Auth has accepted the token.
+function isAppToken(token: string): boolean {
+  try {
+    const part = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return Boolean(JSON.parse(atob(part)).client_id);
+  } catch {
+    return false;
+  }
+}
+
+// `forApp` is true only in the mcp function: it accepts nothing but tokens of connected apps,
+// and everything else refuses them, because voice and AI answers cost money.
 // Returns the user's id, or null when the token is not valid. Throws if it cannot be checked.
 export async function userIdFor(
   req: Request,
   server: Server,
   fetcher: typeof fetch,
+  forApp = false,
 ): Promise<string | null> {
   const token = (req.headers.get("Authorization") ?? "")
     .match(/^Bearer (\S+)$/i)?.[1];
   if (!token) return null;
 
   let id: unknown;
-  if (/^jv_[0-9a-f]{64}$/.test(token)) {
+  if (!forApp && /^jv_[0-9a-f]{64}$/.test(token)) {
     const p_hash = await sha256Hex(token);
     id = await rpc(server, "device_token_user", { p_hash }, fetcher);
   } else if (token.split(".").length === 3) {
@@ -79,6 +93,7 @@ export async function userIdFor(
       return null;
     }
     id = (await res.json())?.id;
+    if (isAppToken(token) !== forApp) return null;
   }
   return typeof id === "string" && id ? id : null;
 }

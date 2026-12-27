@@ -32,8 +32,10 @@ function isDate(value: unknown): value is string {
   return !isNaN(date.getTime()) && date.toISOString().startsWith(value);
 }
 
-// deno-lint-ignore no-explicit-any
-function routine(r: any): Suggestion | null {
+export function readRoutine(
+  // deno-lint-ignore no-explicit-any
+  r: any,
+): Extract<Suggestion, { type: "routine" }> | null {
   const title = shortText(r?.title, 200);
   const days = [...new Set(list(r?.days))]
     .filter((d): d is number =>
@@ -46,7 +48,7 @@ function routine(r: any): Suggestion | null {
 }
 
 // deno-lint-ignore no-explicit-any
-function goal(g: any): Suggestion | null {
+export function readGoal(g: any): Suggestion | null {
   const title = shortText(g?.title, 200);
   if (!title) return null;
   const priority = Number.isInteger(g.priority) && g.priority >= 1 &&
@@ -88,8 +90,8 @@ export function readReply(text: string): Reply | null {
     answer,
     title: shortText(json.title, 60),
     suggestions: [
-      ...list(json.goals).slice(0, 5).map(goal),
-      ...list(json.routines).slice(0, 20).map(routine),
+      ...list(json.goals).slice(0, 5).map(readGoal),
+      ...list(json.routines).slice(0, 20).map(readRoutine),
     ].filter((s) => s !== null),
     memories: list(json.remember).slice(0, 10).map((m) => shortText(m, 500))
       .filter(Boolean),

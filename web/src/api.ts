@@ -141,6 +141,29 @@ export async function removeMemory(id: string) {
   unwrap(await supabase.from("jarvis_memory").delete().eq("id", id));
 }
 
+// ChatGPT (or another app) that the user connects with OAuth.
+export const MCP_URL = `${API}/functions/v1/mcp`;
+export const CHATGPT = "https://chatgpt.com";
+export type AppRequest = { email: string; redirect?: string }; // redirect: already allowed before
+export type ConnectedApp = { id: string; name: string; since: string };
+
+export async function loadAppRequest(id: string): Promise<AppRequest> {
+  const { data, error } = await supabase.auth.oauth.getAuthorizationDetails(id);
+  if (error) throw new Error("This request has expired. Start again from ChatGPT.");
+  if (!("authorization_id" in data)) return { email: "", redirect: data.redirect_url };
+  // Any app can register itself and call itself ChatGPT. Its return address cannot be faked.
+  if (new URL(data.redirect_uri).origin !== CHATGPT) {
+    throw new Error("This app is not ChatGPT, so Jarvis did not connect it.");
+  }
+  return { email: data.user.email };
+}
+
+export async function loadConnectedApps(): Promise<ConnectedApp[]> {
+  const { data, error } = await supabase.auth.oauth.listGrants();
+  if (error) throw error;
+  return data.map((g) => ({ id: g.client.id, name: g.client.name, since: g.granted_at }));
+}
+
 const ASK_ERRORS: Record<number, string> = {
   401: "Your login has expired. Log out and log in again.",
   402: "The AI credit is used up. Add credit in OpenAI billing.",
