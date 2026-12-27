@@ -146,6 +146,9 @@ type Phrases = {
   more: string;
   and: string;
   focus: (goals: string) => string;
+  today: (date: string) => string;
+  due: (goal: string, days: number) => string;
+  tip: (goal: string) => string;
 };
 const PHRASES: Record<Language, Phrases> = {
   english: {
@@ -156,6 +159,9 @@ const PHRASES: Record<Language, Phrases> = {
     more: ", and more",
     and: ", and ",
     focus: (goals) => `Today's focus: ${goals}.`,
+    today: (date) => `Today is ${date}.`,
+    due: (goal, n) => n === 0 ? `${goal} is due today.` : `${n} ${n === 1 ? "day" : "days"} left for ${goal}.`,
+    tip: (goal) => `One small step: give ${goal} your first free 10 minutes.`,
   },
   hinglish: {
     none: "Aaj ke liye koi routine nahi hai.",
@@ -165,6 +171,9 @@ const PHRASES: Record<Language, Phrases> = {
     more: ", aur kuch aur",
     and: ", aur ",
     focus: (goals) => `Aaj ka focus: ${goals}.`,
+    today: (date) => `Aaj ${date} hai.`,
+    due: (goal, n) => n === 0 ? `${goal} ka aaj aakhri din hai.` : `${goal} ke liye ${n} din bache hain.`,
+    tip: (goal) => `Chhota kadam: apne pehle khaali 10 minute ${goal} ko do.`,
   },
   hindi: {
     none: "आज के लिए कोई रूटीन नहीं है।",
@@ -174,6 +183,9 @@ const PHRASES: Record<Language, Phrases> = {
     more: ", और कुछ और",
     and: ", और ",
     focus: (goals) => `आज का फोकस: ${goals}।`,
+    today: (date) => `आज ${date} है।`,
+    due: (goal, n) => n === 0 ? `${goal} का आज आख़िरी दिन है।` : `${goal} के लिए ${n} दिन बचे हैं।`,
+    tip: (goal) => `छोटा कदम: अपने पहले खाली 10 मिनट ${goal} को दें।`,
   },
 };
 
@@ -187,6 +199,8 @@ export function pickVoice<V extends { lang: string }>(voices: V[], language: Lan
   return voices.find((v) => lang(v) === want) ?? voices.find((v) => lang(v).split("-")[0] === want.split("-")[0]);
 }
 
+const short = (s: string) => s.length > 60 ? `${s.slice(0, 57)}...` : s;
+
 // What Jarvis says. Only what is really saved, and short: every character costs voice credits.
 export function summary(
   language: Language,
@@ -195,10 +209,11 @@ export function summary(
   routines: Routine[],
   goals: Goal[],
   done: Set<string>,
+  intro = "", // said right after the greeting
 ): string {
   const say = PHRASES[language];
-  const short = (s: string) => s.length > 60 ? `${s.slice(0, 57)}...` : s;
   const parts = [`${greeting(time)}${name ? ` ${name}` : ""}!`];
+  if (intro) parts.push(intro);
   const left = routines.filter((r) => !done.has(r.id));
   if (!routines.length) {
     parts.push(say.none);
@@ -211,5 +226,30 @@ export function summary(
   if (goals.length) {
     parts.push(say.focus(goals.slice(0, 2).map((g) => short(g.title)).join(say.and)));
   }
+  return parts.join(" ");
+}
+
+// The morning briefing: the summary plus the date, a goal that is due soon and one small step.
+export function briefing(
+  language: Language,
+  name: string | null,
+  date: string,
+  time: string,
+  routines: Routine[],
+  goals: Goal[],
+  done: Set<string>,
+): string {
+  const say = PHRASES[language];
+  const spokenDate = new Date(`${date}T00:00:00Z`).toLocaleDateString(SPEECH_LANG[language], {
+    timeZone: "UTC",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  const parts = [summary(language, name, time, routines, goals, done, say.today(spokenDate))];
+  const daysLeft = (g: Goal) => g.target_date ? (Date.parse(g.target_date) - Date.parse(date)) / 86_400_000 : -1;
+  const due = goals.filter((g) => daysLeft(g) >= 0 && daysLeft(g) <= 14).sort((a, b) => daysLeft(a) - daysLeft(b))[0];
+  if (due) parts.push(say.due(short(due.title), daysLeft(due)));
+  if (goals.length) parts.push(say.tip(short(goals[0].title)));
   return parts.join(" ");
 }

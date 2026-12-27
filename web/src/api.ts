@@ -164,6 +164,32 @@ export async function loadConnectedApps(): Promise<ConnectedApp[]> {
   return data.map((g) => ({ id: g.client.id, name: g.client.name, since: g.granted_at }));
 }
 
+// The iPhone Shortcut's address and key for the morning briefing.
+export const BRIEFING_URL = `${API}/functions/v1/briefing`;
+export type BriefingKey = { created_at: string; last_used_at: string | null; revoked_at: string | null };
+
+export async function loadBriefingKey(): Promise<BriefingKey | null> {
+  const rows: BriefingKey[] = unwrap(
+    await supabase.from("device_tokens").select("created_at, last_used_at, revoked_at").eq("scope", "briefing"),
+  );
+  return rows.find((r) => !r.revoked_at) ?? null;
+}
+
+const hex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+
+// The key is made here, and only its hash is sent, so the server never stores the key.
+export async function createBriefingKey(): Promise<string> {
+  const key = `jv_${hex(crypto.getRandomValues(new Uint8Array(32)))}`;
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+  unwrap(await supabase.rpc("set_briefing_key", { p_hash: hex(new Uint8Array(hash)) }));
+  return key;
+}
+
+export async function removeBriefingKey(): Promise<string> {
+  unwrap(await supabase.rpc("set_briefing_key"));
+  return "";
+}
+
 const ASK_ERRORS: Record<number, string> = {
   401: "Your login has expired. Log out and log in again.",
   402: "The AI credit is used up. Add credit in OpenAI billing.",

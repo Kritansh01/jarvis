@@ -1,5 +1,6 @@
 // No network and no real credentials: Supabase and ElevenLabs are faked.
-import { errorCode, handle } from "./handler.ts";
+import { errorCode } from "../_shared/voice.ts";
+import { handle } from "./handler.ts";
 
 const DEVICE = "jv_" + "a".repeat(64);
 const SESSION = "header.payload.signature";

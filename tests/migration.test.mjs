@@ -260,3 +260,31 @@ test("chatgpt: a connected app's token is refused by the REST API", async () => 
   await assert.rejects(check('{"sub":"a","client_id":"x"}'), /Connected apps/);
   await check("");
 });
+
+test("briefing: the iPhone key reaches the briefing and nothing else", async () => {
+  const E = "00000000-0000-0000-0000-00000000000e";
+  await db.exec(`insert into auth.users values ('${E}')`);
+  const [one, two] = ["1".repeat(64), "2".repeat(64)];
+  const set = (hash) => as("authenticated", E, `select set_briefing_key(${hash ? `'${hash}'` : ""})`);
+  const data = async (hash) => (await as("service_role", null, `select briefing_data('${hash}') as d`))[0].d;
+  await as("authenticated", E, "insert into routines (title, local_time) values ('Sample walk', '06:30')");
+
+  await set(one);
+  const d = await data(one);
+  assert.equal(d.user_id, E);
+  assert.equal(d.enabled, true);
+  assert.deepEqual(d.routines.map((r) => [r.title, r.local_time, r.repeat_days.length]), [["Sample walk", "06:30:00", 7]]);
+  assert.deepEqual([d.goals, d.done], [[], []]);
+  assert.match(d.date, /^\d{4}-\d\d-\d\d$/);
+  assert.equal((await as("service_role", null, `select device_token_user('${one}') as id`))[0].id, null); // not speak or ask
+
+  await set(two); // replaces the first key
+  assert.equal(await data(one), null);
+  assert.equal((await data(two)).user_id, E);
+  await set();
+  assert.equal(await data(two), null);
+
+  await assert.rejects(as("anon", null, `select set_briefing_key('${one}')`), /permission denied/);
+  await assert.rejects(as("authenticated", null, `select set_briefing_key('${"3".repeat(64)}')`), /Log in first/);
+  await assert.rejects(as("authenticated", E, `select briefing_data('${two}')`), /permission denied/);
+});

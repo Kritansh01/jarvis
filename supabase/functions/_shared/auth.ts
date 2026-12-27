@@ -52,6 +52,18 @@ async function sha256Hex(text: string): Promise<string> {
   ).join("");
 }
 
+const DEVICE_TOKEN = /^jv_[0-9a-f]{64}$/;
+
+function bearer(req: Request): string | undefined {
+  return (req.headers.get("Authorization") ?? "").match(/^Bearer (\S+)$/i)?.[1];
+}
+
+// The hash of the request's device token, or null if it has none.
+export async function deviceHash(req: Request): Promise<string | null> {
+  const token = bearer(req);
+  return token && DEVICE_TOKEN.test(token) ? await sha256Hex(token) : null;
+}
+
 // A token of an app that the user connected with OAuth, such as ChatGPT, names that app.
 // Call this only after Supabase Auth has accepted the token.
 function isAppToken(token: string): boolean {
@@ -72,12 +84,11 @@ export async function userIdFor(
   fetcher: typeof fetch,
   forApp = false,
 ): Promise<string | null> {
-  const token = (req.headers.get("Authorization") ?? "")
-    .match(/^Bearer (\S+)$/i)?.[1];
+  const token = bearer(req);
   if (!token) return null;
 
   let id: unknown;
-  if (!forApp && /^jv_[0-9a-f]{64}$/.test(token)) {
+  if (!forApp && DEVICE_TOKEN.test(token)) {
     const p_hash = await sha256Hex(token);
     id = await rpc(server, "device_token_user", { p_hash }, fetcher);
   } else if (token.split(".").length === 3) {

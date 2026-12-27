@@ -11,7 +11,7 @@ Update this file whenever the state changes.
 | Local repo with schema, `speak` function and tests | Done, `npm.cmd test` passes |
 | GitHub repo `Kritansh01/jarvis` | Created, **public** by the user's choice (2026-12-27) |
 | Supabase project `Jarvis` | Created and CLI linked; Free plan expected; region Ireland (eu-west-1), kept by the user's choice |
-| Migrations on Supabase | All seven applied and verified 2026-12-27 (RLS on every table, no anonymous access) |
+| Migrations on Supabase | All eight applied and verified 2026-12-27 (RLS on every table, no anonymous access) |
 | Secrets | The 3 `ELEVENLABS_*` secrets are set (values never seen by Claude); the old static token is deleted |
 | `speak` deployed | Done 2026-12-27; rejects missing and wrong tokens |
 | Real ElevenLabs audio | Works: HTTP 200, `audio/mpeg`, played on the PC 2026-12-27 |
@@ -20,7 +20,7 @@ Update this file whenever the state changes.
 | Dashboard (`web/`) | Built and tested against a local stand-in with the real migrations. Main way to use it on the iPhone: Home Screen, from https://kritansh01.github.io/jarvis/. The user first refused hosting, then agreed on 2026-12-27. Pages was switched on the same day; the live login page was checked. No test on a real iPhone yet |
 | iPhone app (`ios-app/`, `.github/workflows/ios.yml`) | Workflow added 2026-12-27; see 5b |
 | Ask Jarvis (`ask` function, Ask page) | Deployed 2026-12-27, tested only with fake AI answers. The OpenAI key is saved, but its account has no API credit (`credit_balance_exhausted`): the user has ChatGPT Go, which does not cover the API. After credit is added, run `scripts/test-ask.ps1`. No Gemini key yet |
-| iPhone Shortcut | Not done |
+| Morning briefing (`briefing` function) | Deployed 2026-12-27; see 4c. The Shortcut on the user's iPhone is not confirmed yet |
 
 The starter files that `CLAUDE.md` section 3 expects were not on the user's machine,
 so this starter was written from scratch on 2026-12-27.
@@ -89,6 +89,15 @@ The user asked for the same kind of setup as `Kritansh01/katha-reels`.
 - OpenAI's page says to use ChatGPT on the web for this; the ChatGPT phone app is untested.
 - This makes OpenAI API credit optional: it is needed only for the Ask page inside Jarvis.
 
+## 4c. Morning briefing
+
+- `GET /functions/v1/briefing` returns today's briefing as MP3 (ElevenLabs, about 200 to 400 credits a day);
+  `?text=1` returns text for the iPhone's own voice, which is what users without voice approval get.
+- The text comes from saved data only (`briefing` in `web/src/day.ts`, shared by the app and the function). No AI, no calendar or email yet.
+- Settings, "Briefing on iPhone" makes a `jv_` key with scope `briefing`: it works for nothing else, can be replaced or
+  removed, and only its hash is stored. The Shortcut decides the time, so `profiles.briefing_time` is unused.
+- Test from the PC: `scripts/test-speak.ps1 -Briefing`.
+
 ## 5. Next steps
 
 1. ~~Create the GitHub repo and push `main`~~ done.
@@ -98,7 +107,8 @@ The user asked for the same kind of setup as `Kritansh01/katha-reels`.
 5. Milestones 2 and 3 are one piece of work: the dashboard in `web/` uses Supabase's own REST API,
    which the RLS rules protect, so there is no separate goals and routines backend.
    `.github/workflows/pages.yml` publishes it on every push that touches `web/`. The `.ipa` (5b) is the alternative.
-6. Milestone 4: the 7:00 AM briefing, made on the server, with an iPhone Shortcut and its own device token.
+6. Milestone 4: done on the server (4c). Left: test the Shortcut on the iPhone, locked and unlocked.
+   Next is milestone 5, reminders and the night review.
 7. Later: a room device with a microphone and speaker (the user's idea, 2026-12-27). It would use its own
    device token. Unlike an iPhone web app, it can ring alarms and listen for a wake word.
 

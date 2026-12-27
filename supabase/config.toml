@@ -26,3 +26,6 @@ verify_jwt = false # the same reason
 
 [functions.mcp]
 verify_jwt = false # it must answer 401 itself, with the address for the login
+
+[functions.briefing]
+verify_jwt = false # it accepts only the iPhone key

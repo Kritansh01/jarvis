@@ -1,5 +1,6 @@
 import {
   activeGoals,
+  briefing,
   clock,
   dateIn,
   daysLabel,
@@ -114,5 +115,21 @@ Deno.test("the summary fits the voice limit", () => {
   for (const language of ["english", "hinglish", "hindi"] as const) {
     const text = summary(language, "n".repeat(80), "08:00", routines, goals, new Set());
     if (text.length > 1000) throw new Error(`too long: ${text.length}`);
+    const due = goals.map((g) => ({ ...g, target_date: "2026-12-28" }));
+    const morning = briefing(language, "n".repeat(80), "2026-12-27", "07:00", routines, due, new Set());
+    if (morning.length > 1000) throw new Error(`too long: ${morning.length}`);
   }
+});
+
+Deno.test("the morning briefing adds the date, a near deadline and one step", () => {
+  const java = { ...goal("Java", 1, null), target_date: "2027-01-03" };
+  equal(
+    briefing("english", "Sample", "2026-12-28", "07:00", [routine("Gym", "07:30:00", [1])], [java], new Set()),
+    "Good morning Sample! Today is Monday, 28 December. You have 1 routine left today: Gym at 7:30 AM. " +
+      "Today's focus: Java. 6 days left for Java. One small step: give Java your first free 10 minutes.",
+  );
+  equal(
+    briefing("hinglish", null, "2026-12-28", "07:00", [], [], new Set()),
+    "Good morning! Aaj Monday, 28 December hai. Aaj ke liye koi routine nahi hai.",
+  );
 });
