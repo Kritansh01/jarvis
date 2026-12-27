@@ -85,7 +85,9 @@ The user asked for the same kind of setup as `Kritansh01/katha-reels`.
   The web app is the permission page (`Connect.tsx`, `?authorization_id=`) and accepts only chatgpt.com.
 - OAuth tokens would have the user's full access. `refuse_connected_apps` (PostgREST pre-request) blocks them in the REST API,
   and `userIdFor` blocks them in `speak` and `ask`. Keep both when adding functions.
+- Works live since 2026-12-27: the user connected ChatGPT on the web and saved routines and goals from it.
 - OpenAI's page says to use ChatGPT on the web for this; the ChatGPT phone app is untested.
+- This makes OpenAI API credit optional: it is needed only for the Ask page inside Jarvis.
 
 ## 5. Next steps
 
