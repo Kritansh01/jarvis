@@ -36,7 +36,7 @@ export const PROVIDERS = {
           instructions,
           input,
           reasoning: { effort: "low" },
-          max_output_tokens: 1000,
+          max_output_tokens: 5000,
           store: false,
         }),
       },
@@ -54,7 +54,7 @@ export const PROVIDERS = {
           system_instruction: instructions,
           input,
           generation_config: {
-            max_output_tokens: 1000,
+            max_output_tokens: 5000,
             thinking_level: "minimal",
           },
           store: false,

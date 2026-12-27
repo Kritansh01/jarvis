@@ -88,18 +88,72 @@ async function callFunction(name: string, body: object): Promise<Response> {
   });
 }
 
-export type Turn = { question: string; answer: string };
+export type Chat = { id: string; title: string; pinned: boolean };
+export type Suggestion =
+  | { type: "routine"; title: string; time: string; days: number[] }
+  | { type: "goal"; title: string; description: string | null; target_date: string | null; priority: number };
+export type Turn = {
+  id: number;
+  question: string;
+  answer: string;
+  suggestions: Suggestion[];
+  suggestions_done: boolean;
+};
+
+// The last used chat comes first.
+export async function loadChats(): Promise<Chat[]> {
+  return unwrap(
+    await supabase.from("chats").select("id, title, pinned").order("updated_at", { ascending: false }).limit(200),
+  );
+}
+
+export async function updateChat(id: string, values: { title?: string; pinned?: boolean }) {
+  unwrap(await supabase.from("chats").update(values).eq("id", id));
+}
+
+export async function removeChat(id: string) {
+  unwrap(await supabase.from("chats").delete().eq("id", id));
+}
+
+export async function loadTurns(chatId: string): Promise<Turn[]> {
+  const rows: Turn[] = unwrap(
+    await supabase.from("chat_turns").select("id, question, answer, suggestions, suggestions_done")
+      .eq("chat_id", chatId).order("id", { ascending: false }).limit(30),
+  );
+  return rows.sort((a, b) => a.id - b.id);
+}
+
+export async function finishSuggestions(turnId: number) {
+  unwrap(await supabase.from("chat_turns").update({ suggestions_done: true }).eq("id", turnId));
+}
+
+export type MemoryRow = { id: string; memory: string };
+
+export async function loadMemories(): Promise<MemoryRow[]> {
+  return unwrap(await supabase.from("jarvis_memory").select("id, memory").order("created_at", { ascending: false }));
+}
+
+export async function addMemories(texts: string[]) {
+  unwrap(await supabase.from("jarvis_memory").insert(texts.map((memory) => ({ memory, importance: 4 }))));
+}
+
+export async function removeMemory(id: string) {
+  unwrap(await supabase.from("jarvis_memory").delete().eq("id", id));
+}
+
 const ASK_ERRORS: Record<number, string> = {
   401: "Your login has expired. Log out and log in again.",
+  402: "The AI credit is used up. Add credit in OpenAI billing.",
+  404: "This chat was deleted. Go back and start a new one.",
   429: "You have asked all your questions for today. Try again tomorrow.",
   501: "Ask Jarvis is not set up yet.",
   502: "The AI service did not answer. Try again in a minute.",
 };
 
-export async function ask(question: string, history: Turn[]): Promise<string> {
-  const res = await callFunction("ask", { question, history });
+export async function ask(question: string, chatId?: string): Promise<{ answer: string; chat_id: string }> {
+  const res = await callFunction("ask", { question, chat_id: chatId });
   if (!res.ok) throw new Error(ASK_ERRORS[res.status] ?? `Could not get an answer (${res.status}).`);
-  return (await res.json()).answer;
+  return await res.json();
 }
 
 const SPEAK_ERRORS: Record<number, string> = {

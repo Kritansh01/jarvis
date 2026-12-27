@@ -2,6 +2,7 @@
 import { handle } from "./handler.ts";
 
 const USER = "00000000-0000-0000-0000-00000000000a";
+const CHAT = "00000000-0000-0000-0000-0000000000c1";
 const config: Record<string, string> = {
   OPENAI_API_KEY: "fake-openai",
   GEMINI_API_KEY: "fake-gemini",
@@ -12,6 +13,7 @@ const started = (is_owner: boolean) => ({
   status: "ok",
   is_owner,
   language: "hinglish",
+  history: [{ question: "Hi", answer: "Hello" }],
   data: { routines: [{ title: "Sample walk" }] },
 });
 const OPENAI = {
@@ -27,8 +29,12 @@ const GEMINI = {
   }],
 };
 
+const said = (text: string) => ({
+  output: [{ type: "message", content: [{ type: "output_text", text }] }],
+});
+
 type Reply = [body: unknown, status?: number];
-type Name = "login" | "start" | "openai" | "gemini";
+type Name = "login" | "start" | "save" | "openai" | "gemini";
 
 async function ask(
   body: unknown,
@@ -42,6 +48,8 @@ async function ask(
       ? "login"
       : input.endsWith("/start_question")
       ? "start"
+      : input.endsWith("/save_turn")
+      ? "save"
       : input.startsWith("https://api.openai.com/")
       ? "openai"
       : "gemini";
@@ -53,6 +61,7 @@ async function ask(
     const defaults: Record<Name, Reply> = {
       login: [{ id: USER }],
       start: [started(true)],
+      save: [CHAT],
       openai: [OPENAI],
       gemini: [GEMINI],
     };
@@ -76,13 +85,12 @@ function equal(actual: unknown, expected: unknown) {
 }
 const q = { question: "What is left today?" };
 
-Deno.test("the owner's question goes to OpenAI only, and is not stored", async () => {
-  const r = await ask({
-    ...q,
-    history: [{ question: "Hi", answer: "Hello" }],
-  });
-  equal(r.text, '{"answer":"From OpenAI"}');
-  equal(r.calls.join(), "login,start,openai");
+Deno.test("the owner's question goes to OpenAI only, and OpenAI does not store it", async () => {
+  const r = await ask({ ...q, chat_id: CHAT });
+  equal(r.text, `{"answer":"From OpenAI","chat_id":"${CHAT}"}`);
+  equal(JSON.parse(r.sent.start.body).p_chat_id, CHAT);
+  equal(JSON.parse(r.sent.save.body).p_chat_id, CHAT);
+  equal(r.calls.join(), "login,start,openai,save");
   equal(r.sent.openai.headers.get("Authorization"), "Bearer fake-openai");
   const body = JSON.parse(r.sent.openai.body);
   equal(body.store, false);
@@ -94,8 +102,11 @@ Deno.test("the owner's question goes to OpenAI only, and is not stored", async (
 
 Deno.test("everyone else's question goes to Gemini only", async () => {
   const r = await ask(q, { start: [started(false)] });
-  equal(r.text, '{"answer":"From Gemini"}');
-  equal(r.calls.join(), "login,start,gemini");
+  equal(r.text, `{"answer":"From Gemini","chat_id":"${CHAT}"}`);
+  // A new chat without a title from the AI is named after the question.
+  equal(JSON.parse(r.sent.save.body).p_chat_id, null);
+  equal(JSON.parse(r.sent.save.body).p_title, q.question);
+  equal(r.calls.join(), "login,start,gemini,save");
   equal(r.sent.gemini.headers.get("x-goog-api-key"), "fake-gemini");
   equal(JSON.parse(r.sent.gemini.body).store, false);
 });
@@ -110,18 +121,18 @@ const refused: [
   ["a wrong login", q, 401, "login", { login: [{}, 401] }],
   ["bad JSON", "{", 400, "login", {}],
   ["a blank question", { question: "  " }, 400, "login", {}],
-  ["a long question", { question: "a".repeat(1001) }, 413, "login", {}],
-  ["a bad history", { ...q, history: [{}] }, 400, "login", {}],
-  [
-    "a long history",
-    {
-      ...q,
-      history: Array(7).fill({ question: "a", answer: "b" }),
-    },
-    400,
-    "login",
-    {},
-  ],
+  ["a long question", { question: "a".repeat(4001) }, 413, "login", {}],
+  ["a bad chat id", { ...q, chat_id: "x" }, 400, "login", {}],
+  ["someone else's chat", { ...q, chat_id: CHAT }, 404, "login,start", {
+    start: [{ status: "no_chat" }],
+  }],
+  ["used up credit", q, 402, "login,start,openai", {
+    openai: [{ error: { code: "credit_balance_exhausted" } }, 429],
+  }],
+  ["broken JSON from the AI", q, 502, "login,start,openai", {
+    openai: [said('{"answer": "SECRET')],
+  }],
+  ["a failed save", q, 503, "login,start,openai,save", { save: [{}, 500] }],
   ["no consent", q, 403, "login,start", { start: [{ status: "consent" }] }],
   ["the daily limit", q, 429, "login,start", {
     start: [{ status: "limit" }],
@@ -147,4 +158,45 @@ Deno.test("a missing key never falls back to the other provider", async () => {
   const r = await ask(q, {}, { ...config, OPENAI_API_KEY: "" });
   equal(r.status, 501);
   equal(r.calls.join(), "login,start");
+});
+
+Deno.test("only valid suggestions and facts are saved", async () => {
+  const r = await ask(q, {
+    openai: [said(
+      "```json\n" + JSON.stringify({
+        answer: " Here is a plan. ",
+        title: "Daily Job Hunt",
+        routines: [
+          { title: "Study Java", time: "20:00", days: [5, 1, 1, 9] },
+          { title: "Bad time", time: "25:00", days: [1] },
+          { title: "No days", time: "20:00", days: [] },
+          null,
+        ],
+        goals: [
+          { title: "New job", target_date: "2027-02-31", priority: 9 },
+          {},
+        ],
+        remember: ["Works as a developer", "", 5],
+      }) + "\n```",
+    )],
+  });
+  equal(r.status, 200);
+  const saved = JSON.parse(r.sent.save.body);
+  equal(saved.p_user_id, USER);
+  equal(saved.p_title, "Daily Job Hunt");
+  equal(saved.p_answer, "Here is a plan.");
+  equal(
+    JSON.stringify(saved.p_suggestions),
+    JSON.stringify([
+      {
+        type: "goal",
+        title: "New job",
+        description: null,
+        target_date: null,
+        priority: 3,
+      },
+      { type: "routine", title: "Study Java", time: "20:00", days: [1, 5] },
+    ]),
+  );
+  equal(JSON.stringify(saved.p_memories), '["Works as a developer"]');
 });

@@ -11,15 +11,15 @@ Update this file whenever the state changes.
 | Local repo with schema, `speak` function and tests | Done, `npm.cmd test` passes |
 | GitHub repo `Kritansh01/jarvis` | Created, **public** by the user's choice (2026-12-27) |
 | Supabase project `Jarvis` | Created and CLI linked; Free plan expected; region Ireland (eu-west-1), kept by the user's choice |
-| Migrations on Supabase | All five applied and verified 2026-12-27 (RLS on every table, no anonymous access) |
+| Migrations on Supabase | All six applied and verified 2026-12-27 (RLS on every table, no anonymous access) |
 | Secrets | The 3 `ELEVENLABS_*` secrets are set (values never seen by Claude); the old static token is deleted |
 | `speak` deployed | Done 2026-12-27; rejects missing and wrong tokens |
 | Real ElevenLabs audio | Works: HTTP 200, `audio/mpeg`, played on the PC 2026-12-27 |
 | Milestone 1: user login, profiles, device tokens, per-user limits | Live and tested 2026-12-27; the owner has logged in |
 | Registration | Open since 2026-12-27, the user's choice after hearing the risk. New users get the free device voice; ElevenLabs only after the owner approves. Confirmation emails to other people need SMTP, which is not set up |
-| Dashboard (`web/`) | Built and tested against a local stand-in with the real migrations. Main way to use it on the iPhone: Home Screen, from https://kritansh01.github.io/jarvis/. The user first refused hosting, then agreed on 2026-12-27. Pages was switched on the same day |
+| Dashboard (`web/`) | Built and tested against a local stand-in with the real migrations. Main way to use it on the iPhone: Home Screen, from https://kritansh01.github.io/jarvis/. The user first refused hosting, then agreed on 2026-12-27. Pages was switched on the same day; the live login page was checked. No test on a real iPhone yet |
 | iPhone app (`ios-app/`, `.github/workflows/ios.yml`) | Workflow added 2026-12-27; see 5b |
-| Ask Jarvis (`ask` function, Ask page) | Deployed 2026-12-27, tested only with fake AI answers. Works after the keys are set with `scripts/set-ai-keys.ps1` |
+| Ask Jarvis (`ask` function, Ask page) | Deployed 2026-12-27, tested only with fake AI answers. The OpenAI key is saved, but its account has no API credit (`credit_balance_exhausted`): the user has ChatGPT Go, which does not cover the API. After credit is added, run `scripts/test-ask.ps1`. No Gemini key yet |
 | iPhone Shortcut | Not done |
 
 The starter files that `CLAUDE.md` section 3 expects were not on the user's machine,
@@ -58,14 +58,21 @@ The user asked for the same kind of setup as `Kritansh01/katha-reels`.
 
 ## 4a. Ask Jarvis
 
-- `POST /functions/v1/ask` with `{ "question", "history" }`, same tokens as `speak`. Answers `{ "answer" }`.
+- `POST /functions/v1/ask` with `{ "question", "chat_id" }`, same tokens as `speak`. Answers `{ "answer", "chat_id" }`.
+  Without a `chat_id` it starts a new chat.
+- What the user wants: to use Jarvis instead of ChatGPT all day (job change, gym, diet, health, daily review), with
+  separate named chats, one shared memory, and plans that become routines in the app.
+- Chats are in `chats` and `chat_turns` (newest 300 turns each; the last 12 go to the AI). Facts are in `jarvis_memory`
+  and shared by all chats. The AI replies in JSON (`reply.ts` checks it) with an answer, a title, suggested routines
+  and goals, and new facts. Facts are saved at once; routines and goals only when the user taps Save.
+- ChatGPT history cannot be read by an app. "About me" gives a request to paste into ChatGPT and saves its answer.
 - The user's decision (2026-12-27): the owner's questions go to the OpenAI API, everyone else's to Gemini.
   There is no fallback from one to the other, so the owner's data never reaches Gemini.
 - Secrets: `OPENAI_API_KEY`, `GEMINI_API_KEY`; optional `OPENAI_MODEL` (default `gpt-6-luna`) and `GEMINI_MODEL`
   (default `gemini-3.5-flash-lite`).
 - The free Gemini tier may use and review what it gets, and its terms say not to send personal information. So
   users must agree on the Ask page first (`profiles.ai_consent`, checked in the database). Consider paid Gemini.
-- 50 questions per user per day (`ai_usage`). Questions and answers are not stored. It can only read, not change data.
+- 100 questions per user per day (`ai_usage`).
 - "Connect ChatGPT" (each user's own plan) is what the user wants. On 2026-12-27 OpenAI allowed it only for open-source or
   local apps with a 127.0.0.1 login; hosted apps need approval: https://openai.com/form/sign-in-with-chatgpt-interest/
 

@@ -113,6 +113,24 @@ export function activeGoals(goals: Goal[]): Goal[] {
     );
 }
 
+// Cuts pasted text into facts of at most `max` characters, at paragraphs, then lines, then anywhere.
+export function splitText(text: string, max: number): string[] {
+  const parts: string[] = [];
+  for (const paragraph of text.split(/\n\s*\n/)) {
+    let current = "";
+    for (let line of paragraph.split("\n").map((l) => l.trim()).filter(Boolean)) {
+      if (current && current.length + line.length + 1 > max) {
+        parts.push(current);
+        current = "";
+      }
+      for (; line.length > max; line = line.slice(max)) parts.push(line.slice(0, max));
+      current = current ? `${current}\n${line}` : line;
+    }
+    if (current) parts.push(current);
+  }
+  return parts;
+}
+
 export function greeting(time: string): string {
   const hour = Number(time.slice(0, 2));
   if (hour >= 4 && hour < 12) return "Good morning";

@@ -9,6 +9,7 @@ import {
   pickVoice,
   type Routine,
   routinesFor,
+  splitText,
   summary,
   timeIn,
   weekday,
@@ -97,6 +98,13 @@ Deno.test("free voice: Indian voice first, never a wrong language", () => {
   equal(pickVoice(voices, "hindi")?.lang, "hi-IN");
   equal(pickVoice(voices.slice(0, 2), "english")?.lang, "en-US");
   equal(pickVoice(voices.slice(0, 2), "hindi"), undefined);
+});
+
+Deno.test("pasted text becomes facts without losing anything", () => {
+  equal(splitText(" one \ntwo\n\n\n three \n", 100), ["one\ntwo", "three"]);
+  equal(splitText("aaaa\nbbbb\ncc", 9), ["aaaa\nbbbb", "cc"]);
+  equal(splitText("abcdefgh", 3), ["abc", "def", "gh"]);
+  equal(splitText(" \n ", 3), []);
 });
 
 Deno.test("the summary fits the voice limit", () => {

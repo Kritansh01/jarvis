@@ -168,3 +168,49 @@ test("ask: consent, daily limit, only the user's own data, server only", async (
   await assert.rejects(as("authenticated", C, `select start_question('${A}', 9)`), /permission denied/);
   await assert.rejects(as("authenticated", C, "select * from ai_usage"), /permission denied/);
 });
+
+test("coach: named chats and shared facts are saved per user, trimmed, and private", async () => {
+  const C = "00000000-0000-0000-0000-00000000000c";
+  const turn = async (chat, text, facts = "{}", user = C) =>
+    (await as("service_role", null, `select save_turn('${user}', ${chat ? `'${chat}'` : "null"}, 'Job hunt', '${text}', 'Answer', '[]', '${facts}') as id`))[0].id;
+  const start = async (chat, user = C) =>
+    (await as("service_role", null, `select start_question('${user}', 9, '${chat}') as r`))[0].r;
+  const mine = (sql) => as("authenticated", C, sql);
+
+  const job = await turn(null, "First", '{"Sample fact","Sample fact 2"}');
+  assert.equal(await turn(job, "Second", '{"Sample fact"}'), job);
+  const gym = await turn(null, "Other chat");
+  assert.notEqual(gym, job);
+  assert.equal((await mine("select * from chats")).length, 2);
+  assert.equal((await mine("select * from jarvis_memory")).length, 2); // no duplicate
+  assert.equal((await as("authenticated", B, "select * from chats")).length, 0);
+  assert.equal((await as("authenticated", B, "select * from chat_turns")).length, 0);
+
+  await db.exec(`delete from ai_usage where user_id = '${C}'`);
+  const r = await start(job);
+  assert.equal(r.data.chat_title, "Job hunt");
+  assert.deepEqual(r.history.map((h) => h.question), ["First", "Second"]);
+  assert.deepEqual([...(await start(gym)).data.memories].sort(), ["Sample fact", "Sample fact 2"]);
+  assert.equal((await start(job, A)).status, "no_chat"); // the owner cannot open it either
+  assert.notEqual(await turn(job, "Not mine", "{}", A), job);
+
+  await mine(`update chats set title = 'Daily Job Hunt', pinned = true where id = '${job}'`);
+  await mine("update chat_turns set suggestions_done = true");
+  for (const sql of [
+    `update chats set user_id = '${A}'`,
+    "update chat_turns set answer = 'x'",
+    `insert into chats (user_id, title) values ('${C}', 'x')`,
+    `insert into chat_turns (user_id, chat_id, question, answer) values ('${C}', '${gym}', 'x', 'x')`,
+    `select save_turn('${C}', null, 'x', 'x', 'x', '[]', '{}')`,
+  ]) await assert.rejects(mine(sql), /permission denied/);
+  await assert.rejects(as("anon", null, "select * from chats"), /permission denied/);
+
+  await db.exec(`insert into chat_turns (user_id, chat_id, question, answer) select '${C}', '${gym}', 'q' || i, 'a' from generate_series(1, 305) i`);
+  await turn(gym, "Newest");
+  assert.equal((await mine(`select * from chat_turns where chat_id = '${gym}'`)).length, 300);
+  assert.equal((await mine("select * from chat_turns where question = 'Newest'")).length, 1);
+
+  await mine(`delete from chats where id = '${job}'`);
+  assert.equal((await mine(`select * from chat_turns where chat_id = '${job}'`)).length, 0);
+  assert.equal((await mine("select * from jarvis_memory")).length, 2); // facts stay
+});
