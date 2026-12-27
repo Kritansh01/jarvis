@@ -81,7 +81,7 @@ The user asked for the same kind of setup as `Kritansh01/katha-reels`.
 - The user has ChatGPT Go, which offers "Add custom MCP server" (seen 2026-12-27). So they can plan in ChatGPT, with its own
   history and without API credit, and save into Jarvis. ChatGPT cannot give its chats to Jarvis.
 - `mcp` function: get_plan, save_plan, change_routine, mark_done, remember. No delete on purpose. SQL: `app_tool`.
-- Login: Supabase's OAuth server (beta) with dynamic registration, `[auth.oauth_server]` in `supabase/config.toml`.
+- Login: Supabase's OAuth server (beta, on since 2026-12-27 with the user's OK) with dynamic registration, `[auth.oauth_server]` in `supabase/config.toml`.
   The web app is the permission page (`Connect.tsx`, `?authorization_id=`) and accepts only chatgpt.com.
 - OAuth tokens would have the user's full access. `refuse_connected_apps` (PostgREST pre-request) blocks them in the REST API,
   and `userIdFor` blocks them in `speak` and `ask`. Keep both when adding functions.
